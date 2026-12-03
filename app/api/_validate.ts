@@ -7,7 +7,7 @@
  * (data lama + body) pada PUT, supaya PUT tidak bisa mengosongkan field
  * wajib.
  */
-import { getByIdOr404, partsStore } from "./_store";
+import { getByIdOr404, packagesStore, partsStore } from "./_store";
 import type { Invoice, InvoicePart } from "@/app/lib/types";
 import {
   INVOICE_STATUS_TRANSITIONS,
@@ -31,7 +31,9 @@ function isPresentNumber(value: unknown): boolean {
 
 export function validateCustomer(body: unknown): string | null {
   if (!body || typeof body !== "object") return "body tidak valid";
-  if (!isNonEmptyString((body as { nama_perusahaan?: unknown }).nama_perusahaan)) {
+  if (
+    !isNonEmptyString((body as { nama_perusahaan?: unknown }).nama_perusahaan)
+  ) {
     return "nama_perusahaan wajib diisi";
   }
   return null;
@@ -49,6 +51,35 @@ export function validateUnit(body: unknown): string | null {
   if (!body || typeof body !== "object") return "body tidak valid";
   if (!isNonEmptyString((body as { nopol?: unknown }).nopol)) {
     return "nopol wajib diisi";
+  }
+  return null;
+}
+
+/**
+ * Validasi paket (Hari 11): `kode_packages` wajib diisi dan unik di store.
+ * Perbandingan kode tidak peka huruf besar/kecil dan mengabaikan spasi di
+ * ujung, supaya "pkg-01" tidak lolos sebagai kode baru padahal "PKG-01"
+ * sudah ada. `excludeId` dipakai PUT supaya paket boleh menyimpan kodenya
+ * sendiri tanpa dianggap bentrok dengan dirinya sendiri.
+ */
+export function validatePackage(
+  body: unknown,
+  excludeId?: number,
+): string | null {
+  if (!body || typeof body !== "object") return "body tidak valid";
+  const kode = (body as { kode_packages?: unknown }).kode_packages;
+  if (!isNonEmptyString(kode)) {
+    return "kode_packages wajib diisi";
+  }
+  const normalized = kode.trim().toLowerCase();
+  const clash = packagesStore.items.find(
+    (pkg) =>
+      pkg.id !== excludeId &&
+      typeof pkg.kode_packages === "string" &&
+      pkg.kode_packages.trim().toLowerCase() === normalized,
+  );
+  if (clash) {
+    return `kode_packages "${kode.trim()}" sudah dipakai paket #${clash.id}`;
   }
   return null;
 }
@@ -146,7 +177,8 @@ export function normalizeInvoiceParts(input: unknown): InvoicePart[] {
       id_part: idPart,
       name: part?.nama_barang,
       quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
-      total_price: unitPrice * (Number.isFinite(quantity) && quantity > 0 ? quantity : 1),
+      total_price:
+        unitPrice * (Number.isFinite(quantity) && quantity > 0 ? quantity : 1),
     });
   }
   return result;

@@ -29,3 +29,35 @@ export function parsePaginatedResponse<T>(body: unknown): Paginated<T> {
   }
   return paginated;
 }
+
+/**
+ * Ambil pesan error dari kegagalan request (Hari 11).
+ *
+ * Form create/edit paket perlu menampilkan alasan penolakan server — mis.
+ * kode duplikat (400 dari `validatePackage`) — bukan pesan generik. Pesan
+ * `error.response.data.message` (axios) diutamakan; bila tidak ada respons
+ * (mis. jaringan putus), pakai `error.message`; bila keduanya kosong,
+ * pakai fallback. Pesan generik axios ("Request failed with status code
+ * 400") sengaja TIDAK dipakai — ia tidak menjelaskan apa yang salah.
+ */
+export function extractApiErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
+  if (error && typeof error === "object") {
+    const response = (error as { response?: unknown }).response;
+    if (response && typeof response === "object") {
+      const message = (response as { data?: { message?: unknown } }).data
+        ?.message;
+      if (typeof message === "string" && message.trim() !== "") {
+        return message;
+      }
+      return fallback;
+    }
+    const direct = (error as { message?: unknown }).message;
+    if (typeof direct === "string" && direct.trim() !== "") {
+      return direct;
+    }
+  }
+  return fallback;
+}
