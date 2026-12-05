@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parsePaginatedResponse } from "@/app/lib/api-response";
+import {
+  extractApiErrorMessage,
+  parsePaginatedResponse,
+} from "@/app/lib/api-response";
 import type { Customer, Package } from "@/app/lib/types";
 
 const customerBody = {
@@ -60,5 +63,45 @@ describe("parsePaginatedResponse", () => {
     expect(() =>
       parsePaginatedResponse({ message: "Success", data: { data: [] } }),
     ).toThrow(/harus berupa array dan data\.total/);
+  });
+});
+
+describe("extractApiErrorMessage", () => {
+  const fallback = "Gagal menyimpan.";
+
+  it("memakai pesan server dari error axios (response.data.message)", () => {
+    const error = {
+      response: {
+        status: 400,
+        data: { message: 'kode_packages "PKG-01" sudah dipakai paket #1' },
+      },
+    };
+    expect(extractApiErrorMessage(error, fallback)).toBe(
+      'kode_packages "PKG-01" sudah dipakai paket #1',
+    );
+  });
+
+  it("memakai fallback bila respons ada tapi tanpa pesan", () => {
+    expect(
+      extractApiErrorMessage({ response: { status: 400, data: {} } }, fallback),
+    ).toBe(fallback);
+    expect(
+      extractApiErrorMessage(
+        { response: { status: 400, data: { message: "   " } } },
+        fallback,
+      ),
+    ).toBe(fallback);
+  });
+
+  it("memakai error.message bila tidak ada respons (mis. jaringan putus)", () => {
+    expect(extractApiErrorMessage(new Error("Network Error"), fallback)).toBe(
+      "Network Error",
+    );
+  });
+
+  it("memakai fallback untuk error tanpa pesan apa pun", () => {
+    expect(extractApiErrorMessage(null, fallback)).toBe(fallback);
+    expect(extractApiErrorMessage(undefined, fallback)).toBe(fallback);
+    expect(extractApiErrorMessage({}, fallback)).toBe(fallback);
   });
 });

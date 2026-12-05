@@ -21,6 +21,7 @@ import {
   FiTruck,
   FiUsers,
   FiTool,
+  FiPackage,
   FiBarChart2,
   FiPlus,
   FiActivity,
@@ -395,6 +396,12 @@ const MainPageInvoice = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-sm"
               >
                 <FiTool className="text-indigo-500" /> Part
+              </Link>
+              <Link
+                href="/invoicing-service/packages"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-sm"
+              >
+                <FiPackage className="text-indigo-500" /> Paket
               </Link>
               <Link
                 href="/invoicing-service/laporan"
