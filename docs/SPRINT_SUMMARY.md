@@ -179,3 +179,33 @@
   - Mock store tetap in-memory; filter menghitung dari data yang dimuat saat halaman dibuka. Bila Dion membuat part/unit baru di tab lain, list ini perlu refresh untuk melihatnya (sama seperti halaman list lain).
 - **PR Hari 9 (#18) masih open — dependensi Hari 10:** PR #18 (`day-9-export-csv` → `main`) masih open saat run ini (cek live 27 Nov 09.00 WIB), jadi PR Hari 10 dibuat bertumpuk ke `day-9-export-csv`, bukan ke `main`. Urutan merge: #18 dulu, baru PR Hari 10.
 - **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 (dan putuskan nasib PR unslop #17); (2) merge PR #18 lalu PR Hari 10, atau beri tahu bila urutannya mau diubah; (3) tambah `.github/workflows/ci.yml` ke `main` lewat web UI (integrasi GitHub tidak bisa push file workflow); (4) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.
+
+---
+
+## Hari 11 — Manajemen paket (packages) (28 Nov 2026)
+
+- **Branch/PR:** `day-11-manajemen-paket` → `day-10-filter-parts-units` (PR Hari 9 #18 masih open dan PR Hari 10 belum terbentuk — lihat catatan di bawah). Dikerjakan di atas branch Hari 10 (commit `0a59146`) karena isi Hari 9–10 belum di-merge ke mana pun.
+- **Yang dikerjakan:**
+  - `app/api/packages/route.ts`: tambah `POST` — memakai `validatePackage` baru (kode wajib + unik, 400 bila dilanggar); paket baru masuk ke depan store. `GET` tidak berubah: tetap mengembalikan SEMUA paket dalam satu halaman `{ message, data: Paginated<Package> }`, sama seperti `/getunit` untuk dropdown.
+  - `app/api/packages/[id]/route.ts` (baru): `GET` by-id (404 bila tidak ada), `PUT` (validasi hasil gabungan; kode boleh dipertahankan sendiri lewat `excludeId`), `DELETE` — mengikuti pola `customer/[id]/route.ts` Hari 2.
+  - `app/api/_validate.ts`: `validatePackage(body, excludeId?)` — `kode_packages` wajib diisi, unik di store tanpa peduli huruf besar/kecil dan spasi ujung (`"pkg-berkala-10k"` ditolak karena `PKG-BERKALA-10K` sudah ada).
+  - Halaman `app/invoicing-service/packages/page.tsx` (baru): list paket memakai komponen bersama Hari 4 (`PageHeader`, `KpiCard`, `SearchBar`, `DataTable`, `Pagination`, `RowActions`) + `ConfirmDialog` untuk hapus (rollback bila gagal). Pencarian kode/nama, paginasi client-side pola Hari 10. KPI dari data: Total Paket, Paket Terpakai di Invoice, dan Invoice Memakai Paket — dihitung dari invoice yang sebenarnya (fetch `/invoice`), bukan hardcode.
+  - Halaman `packages/create/page.tsx` dan `packages/edit/page.tsx` (baru): memakai `FormField` Hari 4; edit memakai `GET /packages/:id` dan dibungkus `Suspense` seperti `parts/edit`.
+  - `app/lib/api-response.ts`: `extractApiErrorMessage` — form create/edit menampilkan pesan penolakan server (mis. kode duplikat) bukan pesan generik, supaya bisa diperbaiki langsung.
+  - Tautan "Paket" ditambah di header dashboard invoicing (`app/invoicing-service/page.tsx`), di samping Unit/Pelanggan/Part/Laporan — supaya halaman baru bisa dijangkau tanpa mengetik URL.
+  - `app/api/__tests__/packages.test.ts` (baru): 7 test — validasi kode wajib, duplikat (termasuk beda huruf/spasi), `excludeId` untuk PUT. `app/lib/__tests__/api-response.test.ts`: +4 test `extractApiErrorMessage` (pesan server, tanpa pesan, tanpa respons, tanpa error).
+  - **Pembacaan `/packages` di `invoice/create` sudah benar sejak Hari 7** — roadmap Hari 11 menulis perbaikan itu masih diperlukan, tetapi `invoice/create` sudah memakai `parsePaginatedResponse` dan `invoice/edit` sudah membaca `response.data.data.data`; keduanya cocok dengan bentuk `{ message, data: Paginated<Package> }` yang dikembalikan `GET /packages`. Tidak ada perubahan di kedua form itu; dibuktikan smoke test (dropdown tetap mendapat 3 paket, halaman create invoice → 200).
+- **Verifikasi:**
+  - `npx tsc --noEmit`: bersih.
+  - `npm run lint`: exit 0 — **0 error, 0 warning**.
+  - `npm test`: **105/105 PASS** (11 file; 94 lama + 7 baru packages + 4 baru api-response).
+  - `npm run build`: sukses, **67/67 halaman** (64 lama + 3 halaman packages baru); route `/api/packages` dan `/api/packages/[id]` terdaftar.
+  - Smoke test server prod lokal (port 3111): 4/4 halaman → 200 (`/invoicing-service/packages`, `/create`, `/edit?id=1`, dashboard); siklus API: `GET /api/packages` → 200 (3 paket, bentuk paginasi), `POST` kode baru → 201, `POST` duplikat (beda huruf) → 400 dengan pesan "sudah dipakai paket #4", `POST` kode kosong → 400, `GET /api/packages/4` → 200, `PUT` kode duplikat → 400, `PUT` ok → 200, `DELETE` → 200, `GET` setelah hapus → 404, `GET /api/packages/999` → 404, list kembali total 3; `/invoicing-service/invoice/create` → 200. Server dimatikan setelah pengujian (port 3111 bebas).
+  - Prettier: hanya file yang disentuh Hari 11 yang diformat — kecuali `app/invoicing-service/page.tsx`, yang sempat terformat ulang seluruhnya oleh Prettier (365 baris noise) lalu dikembalikan dan hanya dua edit Hari 11 yang diterapkan ulang (+7 baris).
+- **Catatan jujur:**
+  - Hapus paket TIDAK ditolak bila paket masih dipakai invoice — invoice menyimpan salinan objek paketnya sendiri, jadi tampilannya tidak rusak. Sebagai gantinya list menampilkan jumlah pemakaian per paket dan dialog hapus memperingatkan bila paket masih dipakai invoice.
+  - `GET /packages` sengaja tetap mengembalikan semua paket dalam satu halaman (bukan paginasi server `?page=`): katalog paket kecil dan endpoint ini juga dipakai sebagai dropdown form invoice — sama seperti `/getunit`. Bila katalog tumbuh melewati puluhan paket, endpoint ini perlu paginasi server seperti resource lain.
+  - Halaman paket belum bisa diverifikasi klik-ketik di browser sungguhan (list, form create/edit, dialog hapus) — sama seperti halaman invoicing lain yang tertutup `RequireAuth`; logika API + validasi dibuktikan smoke test curl dan unit test.
+  - Mock store tetap in-memory; paket yang dibuat hilang saat server restart.
+- **PR Hari 9 (#18) dan PR Hari 10 — dependensi Hari 11:** PR #18 (`day-9-export-csv` → `main`) masih open saat run ini (cek live 28 Nov 09.00 WIB), dan PR Hari 10 belum terbentuk (create_branch gagal 3× pada 27 Nov). Karena itu PR Hari 11 dibuat bertumpuk ke `day-10-filter-parts-units`, bukan ke `main`. Urutan merge: #18 dulu, baru PR Hari 10, baru PR Hari 11. Retry push + PR Hari 10 dicoba lagi di run ini sebelum PR Hari 11.
+- **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 (dan putuskan nasib PR unslop #17); (2) merge PR #18 lalu PR Hari 10 dan PR Hari 11, atau beri tahu bila urutannya mau diubah; (3) tambah `.github/workflows/ci.yml` ke `main` lewat web UI (integrasi GitHub tidak bisa push file workflow); (4) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.
