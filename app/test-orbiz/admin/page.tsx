@@ -3,7 +3,7 @@
 import SubPageHeader from "@/app/components/SubPageHeader";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
 import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { clearCookieValue, ORBIZ_TOKEN_KEY } from "@/app/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { FiPlus, FiTrash2, FiLogOut, FiBookOpen, FiUser } from "react-icons/fi";
@@ -112,6 +112,7 @@ const AdminPage = () => {
   const handleLogout = () => {
     localStorage.removeItem("tokenOrbiz");
     localStorage.removeItem("userOrbiz");
+    clearCookieValue(ORBIZ_TOKEN_KEY);
     window.dispatchEvent(new Event(ORBIZ_AUTH_EVENT));
     router.push("/test-orbiz");
   };
@@ -174,7 +175,11 @@ const AdminPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans antialiased">
-      <SubPageHeader title="Manajemen Buku Admin" subtitle="Kelola katalog inventaris buku" backUrl="/test-orbiz" />
+      <SubPageHeader
+        title="Manajemen Buku Admin"
+        subtitle="Kelola katalog inventaris buku"
+        backUrl="/test-orbiz"
+      />
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 md:py-10">
         {/* Top Header Card */}
@@ -184,8 +189,12 @@ const AdminPage = () => {
               <FiUser className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">Masuk Sebagai:</p>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">{currentUser}</h2>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                Masuk Sebagai:
+              </p>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                {currentUser}
+              </h2>
             </div>
           </div>
 
@@ -209,7 +218,10 @@ const AdminPage = () => {
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
-                <label htmlFor="orbiz-book-title" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="orbiz-book-title"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Judul Buku
                 </label>
                 <input
@@ -225,7 +237,10 @@ const AdminPage = () => {
               </div>
 
               <div>
-                <label htmlFor="orbiz-book-author" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="orbiz-book-author"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Nama Penulis
                 </label>
                 <input
@@ -241,7 +256,10 @@ const AdminPage = () => {
               </div>
 
               <div>
-                <label htmlFor="orbiz-book-genre" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="orbiz-book-genre"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Genre / Kategori
                 </label>
                 <input
@@ -256,7 +274,10 @@ const AdminPage = () => {
               </div>
 
               {submitError && (
-                <div role="alert" className="rounded-xl bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                <div
+                  role="alert"
+                  className="rounded-xl bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+                >
                   {submitError}
                 </div>
               )}
@@ -302,9 +323,16 @@ const AdminPage = () => {
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
                       {books.map((b) => (
-                        <tr key={b.id} className="hover:bg-slate-50/50 dark:hover:bg-zinc-800/50 transition">
-                          <td className="px-5 py-3.5 font-bold text-slate-900 dark:text-white">{b.title}</td>
-                          <td className="px-5 py-3.5 text-slate-600 dark:text-zinc-400">{b.author}</td>
+                        <tr
+                          key={b.id}
+                          className="hover:bg-slate-50/50 dark:hover:bg-zinc-800/50 transition"
+                        >
+                          <td className="px-5 py-3.5 font-bold text-slate-900 dark:text-white">
+                            {b.title}
+                          </td>
+                          <td className="px-5 py-3.5 text-slate-600 dark:text-zinc-400">
+                            {b.author}
+                          </td>
                           <td className="px-5 py-3.5">
                             <span className="rounded-lg bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
                               {b.genre || "Engineering"}

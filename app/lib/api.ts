@@ -3,16 +3,27 @@ import axios, {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
+import {
+  AUTH_COOKIE_MAX_AGE_SECONDS,
+  AUTH_TOKEN_KEY,
+  AUTH_USER_KEY,
+  LOGIN_PATH,
+  ORBIZ_TOKEN_KEY,
+} from "./route-guard";
+
+// Key penyimpanan data user di localStorage. Konstanta key auth ini
+// didefinisikan di `app/lib/route-guard.ts` (satu sumber, dipakai juga
+// oleh `proxy.ts`) dan diekspor ulang dari sini supaya import yang
+// sudah ada (`authContext`, halaman callback) tidak berubah.
+export {
+  AUTH_COOKIE_MAX_AGE_SECONDS,
+  AUTH_TOKEN_KEY,
+  AUTH_USER_KEY,
+  ORBIZ_TOKEN_KEY,
+};
 
 const API_BASE_URL: string = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
 const SANCTUM_URL: string = process.env.NEXT_PUBLIC_SANCTUM_URL || "/api";
-
-const AUTH_TOKEN_KEY = "access_token";
-// Key penyimpanan data user di localStorage. Kedua konstanta key ini adalah
-// SATU-SATUNYA sumber nama key auth — authContext dan halaman callback
-// wajib memakai konstanta ini, bukan string literal sendiri.
-const AUTH_USER_KEY = "authUser";
-const LOGIN_PATH = "/auth-crud/login";
 
 /**
  * Centralized Axios client untuk seluruh API calls.
@@ -59,6 +70,9 @@ apiClient.interceptors.response.use(
 
       if (!isLoginRequest) {
         localStorage.removeItem(AUTH_TOKEN_KEY);
+        // Hapus juga cookie cerminnya, supaya middleware tidak lagi
+        // menganggap sesi masih ada setelah token dibersihkan.
+        clearAuthCookie();
         if (!isOnLoginPage) {
           window.location.href = LOGIN_PATH;
         }
@@ -82,7 +96,45 @@ export const fetchCsrfCookie = async (): Promise<void> => {
   });
 };
 
-export { AUTH_TOKEN_KEY, AUTH_USER_KEY, API_BASE_URL, SANCTUM_URL };
+export { API_BASE_URL, SANCTUM_URL };
+/**
+ * Cookie cermin token (Hari 15) — middleware tidak bisa membaca
+ * `localStorage`, jadi token yang sama ditulis juga sebagai cookie
+ * bernama sama (`access_token`) setiap kali sesi ditetapkan/dihapus.
+ * Cookie ini sengaja BUKAN httpOnly: nilainya sama dengan yang sudah
+ * tersimpan di `localStorage`, dan pemindahan ke httpOnly cookie adalah
+ * pekerjaan migrasi Laravel (di luar 30 hari). Jangan dipakai untuk
+ * menyimpan apa pun selain token yang sama dengan `localStorage`.
+ */
+export function setCookieValue(
+  key: string,
+  value: string,
+  maxAgeSeconds: number = AUTH_COOKIE_MAX_AGE_SECONDS,
+): void {
+  if (typeof document === "undefined") {
+    return;
+  }
+  document.cookie =
+    `${encodeURIComponent(key)}=${encodeURIComponent(value)}` +
+    `; path=/; max-age=${maxAgeSeconds}; SameSite=Lax`;
+}
+
+export function clearCookieValue(key: string): void {
+  if (typeof document === "undefined") {
+    return;
+  }
+  document.cookie = `${encodeURIComponent(key)}=; path=/; max-age=0; SameSite=Lax`;
+}
+
+/** Tulis cookie cermin untuk token auth utama (`access_token`). */
+export function setAuthCookie(token: string): void {
+  setCookieValue(AUTH_TOKEN_KEY, token);
+}
+
+/** Hapus cookie cermin token auth utama. */
+export function clearAuthCookie(): void {
+  clearCookieValue(AUTH_TOKEN_KEY);
+}
 /**
  * Type guard error Axios — diekspor dari sini supaya halaman tidak perlu
  * `import axios` langsung (Hari 14: semua akses HTTP lewat `apiClient`).

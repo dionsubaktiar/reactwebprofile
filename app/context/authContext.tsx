@@ -8,7 +8,12 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from "@/app/lib/api";
+import {
+  AUTH_TOKEN_KEY,
+  AUTH_USER_KEY,
+  clearAuthCookie,
+  setAuthCookie,
+} from "@/app/lib/api";
 
 interface User {
   id: number;
@@ -89,6 +94,7 @@ function getClientAuthSnapshot(): AuthSnapshot {
       console.error("Failed to parse stored user:", error);
       localStorage.removeItem(AUTH_TOKEN_KEY);
       localStorage.removeItem(AUTH_USER_KEY);
+      clearAuthCookie();
     }
   }
 
@@ -126,6 +132,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (typeof window !== "undefined") {
       localStorage.removeItem(AUTH_TOKEN_KEY);
       localStorage.removeItem(AUTH_USER_KEY);
+      // Hapus cookie cermin supaya middleware langsung menolak request
+      // berikutnya tanpa menunggu guard client.
+      clearAuthCookie();
     }
     emitAuthChange();
     router.push("/auth-crud/login");
@@ -135,6 +144,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (typeof window !== "undefined") {
       localStorage.setItem(AUTH_TOKEN_KEY, nextToken);
       localStorage.setItem(AUTH_USER_KEY, JSON.stringify(nextUser));
+      // Tulis cookie cermin dengan nilai yang sama — middleware membaca
+      // cookie ini (tidak bisa membaca localStorage). Bukan httpOnly:
+      // pemindahan ke httpOnly cookie adalah pekerjaan migrasi Laravel.
+      setAuthCookie(nextToken);
     }
     emitAuthChange();
   }, []);
