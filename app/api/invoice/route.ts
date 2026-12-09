@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getByIdOr404,
   invoicesStore,
+  logActivity,
   nextId,
   packagesStore,
   paginate,
   unitsStore,
 } from "../_store";
 import { normalizeInvoiceParts, validateInvoice } from "../_validate";
+import { activitySummary } from "@/app/lib/activity";
 import type { Invoice } from "@/app/lib/types";
 
 export async function GET(request: NextRequest) {
@@ -53,8 +55,7 @@ export async function POST(request: NextRequest) {
             ? partsTotal
             : 1500000,
       id_package: hasPackage ? idPackage : 0,
-      id_unit:
-        Number.isFinite(idUnit) && idUnit > 0 ? idUnit : undefined,
+      id_unit: Number.isFinite(idUnit) && idUnit > 0 ? idUnit : undefined,
       status_invoice: body.status_invoice || "Pending",
       status_spk: body.status_spk || "Dalam Pengerjaan",
       units:
@@ -67,6 +68,13 @@ export async function POST(request: NextRequest) {
       parts,
     };
     invoicesStore.items.unshift(newInvoice);
+    // Riwayat aktivitas (Hari 13): hanya setelah create berhasil.
+    logActivity({
+      aksi: "buat",
+      entitas: "invoice",
+      id: newInvoice.id,
+      ringkasan: activitySummary("buat", "invoice", newInvoice),
+    });
     return NextResponse.json(
       { message: "Invoice created successfully", data: newInvoice },
       { status: 201 },

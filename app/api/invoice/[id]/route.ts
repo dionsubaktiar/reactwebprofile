@@ -2,13 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getByIdOr404,
   invoicesStore,
+  logActivity,
   packagesStore,
   parsePositiveId,
   removeById,
   replaceById,
   unitsStore,
 } from "../../_store";
-import { normalizeInvoiceParts, validateInvoice, validateInvoiceStatusTransition } from "../../_validate";
+import {
+  normalizeInvoiceParts,
+  validateInvoice,
+  validateInvoiceStatusTransition,
+} from "../../_validate";
+import { activitySummary } from "@/app/lib/activity";
 
 export async function GET(
   request: NextRequest,
@@ -18,10 +24,7 @@ export async function GET(
   const numId = parsePositiveId(id);
   const found = numId === null ? null : getByIdOr404(invoicesStore, numId);
   if (!found) {
-    return NextResponse.json(
-      { message: "Invoice not found" },
-      { status: 404 },
-    );
+    return NextResponse.json({ message: "Invoice not found" }, { status: 404 });
   }
   return NextResponse.json({ message: "Success", data: found });
 }
@@ -103,6 +106,39 @@ export async function PUT(
       return NextResponse.json({ message: transitionError }, { status: 400 });
     }
     const updated = replaceById(invoicesStore, numId, merged);
+    // Riwayat aktivitas (Hari 13): perubahan status (Hari 6) dicatat
+    // sebagai `ubah_status` dengan status barunya; edit biasa sebagai
+    // `ubah`. Hanya setelah update berhasil — transisi yang ditolak (400)
+    // di atas tidak masuk log.
+    if (updated) {
+      const statusChanges: string[] = [];
+      if (merged.status_invoice !== existing.status_invoice) {
+        statusChanges.push(`status invoice menjadi ${merged.status_invoice}`);
+      }
+      if (merged.status_spk !== existing.status_spk) {
+        statusChanges.push(`status SPK menjadi ${merged.status_spk}`);
+      }
+      if (statusChanges.length > 0) {
+        logActivity({
+          aksi: "ubah_status",
+          entitas: "invoice",
+          id: numId,
+          ringkasan: activitySummary(
+            "ubah_status",
+            "invoice",
+            updated,
+            statusChanges.join(", "),
+          ),
+        });
+      } else {
+        logActivity({
+          aksi: "ubah",
+          entitas: "invoice",
+          id: numId,
+          ringkasan: activitySummary("ubah", "invoice", updated),
+        });
+      }
+    }
     return NextResponse.json({
       message: "Invoice updated successfully",
       data: updated,
@@ -121,11 +157,20 @@ export async function DELETE(
 ) {
   const { id } = await params;
   const numId = parsePositiveId(id);
-  if (numId === null || !removeById(invoicesStore, numId)) {
-    return NextResponse.json(
-      { message: "Invoice not found" },
-      { status: 404 },
-    );
+  if (numId === null) {
+    return NextResponse.json({ message: "Invoice not found" }, { status: 404 });
   }
+  // Ambil dulu untuk ringkasan log — `removeById` hanya mengembalikan boolean.
+  const existing = getByIdOr404(invoicesStore, numId);
+  if (!existing || !removeById(invoicesStore, numId)) {
+    return NextResponse.json({ message: "Invoice not found" }, { status: 404 });
+  }
+  // Riwayat aktivitas (Hari 13): hanya setelah delete berhasil.
+  logActivity({
+    aksi: "hapus",
+    entitas: "invoice",
+    id: numId,
+    ringkasan: activitySummary("hapus", "invoice", existing),
+  });
   return NextResponse.json({ message: "Invoice deleted successfully" });
 }

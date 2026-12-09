@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { nextId, packagesStore, paginate } from "../_store";
+import { logActivity, nextId, packagesStore, paginate } from "../_store";
 import { validatePackage } from "../_validate";
+import { activitySummary } from "@/app/lib/activity";
 import type { Package } from "@/app/lib/types";
 
 export async function GET() {
@@ -37,6 +38,13 @@ export async function POST(request: NextRequest) {
       nama_paket: namaPaket,
     };
     packagesStore.items.unshift(newPackage);
+    // Riwayat aktivitas (Hari 13): hanya setelah create berhasil.
+    logActivity({
+      aksi: "buat",
+      entitas: "paket",
+      id: newPackage.id,
+      ringkasan: activitySummary("buat", "paket", newPackage),
+    });
     return NextResponse.json(
       { message: "Package created successfully", data: newPackage },
       { status: 201 },

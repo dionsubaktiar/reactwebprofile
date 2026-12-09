@@ -57,6 +57,23 @@ export interface Package {
 export type InvoiceStatus = "Lunas" | "Pending";
 export type SpkStatus = "Selesai" | "Dalam Pengerjaan" | "Pending";
 
+/**
+ * Riwayat aktivitas invoicing (Hari 13) — satu entri log in-memory.
+ * `waktu` disimpan sebagai ISO 8601 (UTC); tampilan memakai
+ * `formatDateTimeId`. Log sengaja in-memory seperti mock store-nya:
+ * hilang saat server restart, bukan riwayat permanen.
+ */
+export type ActivityAction = "buat" | "ubah" | "hapus" | "ubah_status";
+export type ActivityEntity = "customer" | "unit" | "part" | "paket" | "invoice";
+
+export interface ActivityEntry {
+  waktu: string;
+  aksi: ActivityAction;
+  entitas: ActivityEntity;
+  id: number;
+  ringkasan: string;
+}
+
 /** Satu baris part di dalam sebuah invoice (dipakai halaman invoice/edit dan invoice/view). */
 export interface InvoicePart {
   id_part: number;

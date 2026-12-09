@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatDateId, formatIDR, formatKm } from "@/app/lib/format";
+import {
+  formatDateId,
+  formatDateTimeId,
+  formatIDR,
+  formatKm,
+} from "@/app/lib/format";
 
 describe("formatIDR", () => {
   // Intl id-ID menyisipkan non-breaking space (U+00A0) antara "Rp" dan angka.
@@ -20,6 +25,20 @@ describe("formatDateId", () => {
 
   it("menerima objek Date", () => {
     expect(formatDateId(new Date(2026, 0, 5))).toBe("05 Jan 2026");
+  });
+});
+
+describe("formatDateTimeId", () => {
+  it("memformat tanggal + jam ke bahasa Indonesia", () => {
+    // String tanpa zona waktu diparse sebagai waktu lokal, jadi hasilnya
+    // stabil apa pun zona waktu mesin test.
+    expect(formatDateTimeId("2026-11-30T09:05:00")).toBe("30 Nov 2026, 09.05");
+  });
+
+  it("menerima objek Date", () => {
+    expect(formatDateTimeId(new Date(2026, 0, 5, 8, 30))).toBe(
+      "05 Jan 2026, 08.30",
+    );
   });
 });
 

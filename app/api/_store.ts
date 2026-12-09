@@ -20,6 +20,7 @@ import {
   initialUnits,
 } from "./mockData";
 import type {
+  ActivityEntry,
   Customer,
   Invoice,
   Package,
@@ -34,9 +35,7 @@ export interface Store<T extends { id: number }> {
   nextIdCounter: number;
 }
 
-export function createStore<T extends { id: number }>(
-  initial: T[],
-): Store<T> {
+export function createStore<T extends { id: number }>(initial: T[]): Store<T> {
   const maxId = initial.reduce((max, item) => Math.max(max, item.id), 0);
   return { items: [...initial], nextIdCounter: maxId + 1 };
 }
@@ -129,4 +128,47 @@ export function removeById<T extends { id: number }>(
   if (index === -1) return false;
   store.items.splice(index, 1);
   return true;
+}
+
+/**
+ * Riwayat aktivitas invoicing (Hari 13) — log in-memory di samping store.
+ *
+ * Setiap create/update/delete customer, unit, part, paket, dan invoice
+ * — plus perubahan status invoice/SPK (Hari 6) — dicatat route-nya lewat
+ * `logActivity` setelah mutasi berhasil (bukan sebelum: validasi yang
+ * gagal dan 404 tidak masuk log). Entri terbaru di depan; log dibatasi
+ * supaya tidak tumbuh tanpa batas selama server jalan.
+ *
+ * Sengaja in-memory seperti mock store-nya: hilang saat server restart.
+ * Jangan klaim ini riwayat permanen — itu backlog Hari 30 (audit trail
+ * di database, setelah migrasi Laravel).
+ */
+export const MAX_ACTIVITY_ENTRIES = 100;
+
+const activityLog: ActivityEntry[] = [];
+
+/** Catat satu aktivitas; `waktu` diisi otomatis (ISO 8601) bila tidak ada. */
+export function logActivity(
+  entry: Omit<ActivityEntry, "waktu"> & { waktu?: string },
+): ActivityEntry {
+  const recorded: ActivityEntry = {
+    ...entry,
+    waktu: entry.waktu ?? new Date().toISOString(),
+  };
+  activityLog.unshift(recorded);
+  if (activityLog.length > MAX_ACTIVITY_ENTRIES) {
+    activityLog.length = MAX_ACTIVITY_ENTRIES;
+  }
+  return recorded;
+}
+
+/** Entri terbaru, paling banyak `limit` (default 10, dijepit 1–100). */
+export function getRecentActivity(limit = 10): ActivityEntry[] {
+  const safe = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 10;
+  return activityLog.slice(0, Math.min(safe, MAX_ACTIVITY_ENTRIES));
+}
+
+/** Kosongkan log — hanya dipakai test, supaya tiap test mulai bersih. */
+export function clearActivityLog(): void {
+  activityLog.length = 0;
 }

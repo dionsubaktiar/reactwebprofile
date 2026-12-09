@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { nextId, paginate, partsStore } from "../_store";
+import { logActivity, nextId, paginate, partsStore } from "../_store";
 import { validatePart } from "../_validate";
+import { activitySummary } from "@/app/lib/activity";
 import type { Part } from "@/app/lib/types";
 
 export async function GET(request: NextRequest) {
@@ -31,6 +32,13 @@ export async function POST(request: NextRequest) {
       jasa: Number(body.jasa) || 0,
     };
     partsStore.items.unshift(newPart);
+    // Riwayat aktivitas (Hari 13): hanya setelah create berhasil.
+    logActivity({
+      aksi: "buat",
+      entitas: "part",
+      id: newPart.id,
+      ringkasan: activitySummary("buat", "part", newPart),
+    });
     return NextResponse.json(
       { message: "Part created successfully", data: newPart },
       { status: 201 },
