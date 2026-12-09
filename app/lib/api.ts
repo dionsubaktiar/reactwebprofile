@@ -8,19 +8,13 @@ import {
   AUTH_TOKEN_KEY,
   AUTH_USER_KEY,
   LOGIN_PATH,
-  ORBIZ_TOKEN_KEY,
 } from "./route-guard";
 
 // Key penyimpanan data user di localStorage. Konstanta key auth ini
 // didefinisikan di `app/lib/route-guard.ts` (satu sumber, dipakai juga
 // oleh `proxy.ts`) dan diekspor ulang dari sini supaya import yang
 // sudah ada (`authContext`, halaman callback) tidak berubah.
-export {
-  AUTH_COOKIE_MAX_AGE_SECONDS,
-  AUTH_TOKEN_KEY,
-  AUTH_USER_KEY,
-  ORBIZ_TOKEN_KEY,
-};
+export { AUTH_COOKIE_MAX_AGE_SECONDS, AUTH_TOKEN_KEY, AUTH_USER_KEY };
 
 const API_BASE_URL: string = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
 const SANCTUM_URL: string = process.env.NEXT_PUBLIC_SANCTUM_URL || "/api";

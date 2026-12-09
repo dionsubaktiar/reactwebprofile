@@ -21,6 +21,9 @@ export const USER_MOCK_TOKEN = "mock-token-orbiz-user-67890";
 // tempat yang memakainya.
 export const DEMO_ADMIN_EMAIL = "admin@orbiz.com";
 
+/** Email akun demo user biasa — pasangan `DEMO_ADMIN_EMAIL`. */
+export const DEMO_USER_EMAIL = "user@orbiz.com";
+
 export type UserRole = "admin" | "user";
 
 export const ROLE_LABEL: Record<UserRole, string> = {

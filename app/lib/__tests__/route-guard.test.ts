@@ -7,7 +7,6 @@ import {
   isWriteRoute,
   loginPathFor,
   ORBIZ_LOGIN_PATH,
-  ORBIZ_TOKEN_KEY,
   parentListPath,
   requiredTokenCookies,
 } from "@/app/lib/route-guard";
@@ -93,28 +92,25 @@ describe("route-guard: keputusan guard (guardDecision)", () => {
     expect(guardDecision("/pengajuan-kredit", {})).toBeNull();
   });
 
-  it("admin test-orbiz butuh tokenOrbiz dan diarahkan ke login Orbiz", () => {
+  it("admin test-orbiz memakai access_token yang sama dan diarahkan ke login Orbiz bila tanpa token", () => {
     expect(guardDecision("/test-orbiz/admin", {})).toBe(ORBIZ_LOGIN_PATH);
     expect(loginPathFor("/test-orbiz/admin")).toBe(ORBIZ_LOGIN_PATH);
-    expect(requiredTokenCookies("/test-orbiz/admin")).toEqual([
-      ORBIZ_TOKEN_KEY,
-    ]);
-    // access_token saja tidak cukup untuk admin Orbiz.
+    expect(requiredTokenCookies("/test-orbiz/admin")).toEqual([AUTH_TOKEN_KEY]);
+    // Sejak Hari 21, token dari login auth-crud dikenali di admin
+    // test-orbiz (dan sebaliknya) — satu sesi untuk semua sandbox.
     expect(
       guardDecision("/test-orbiz/admin", { [AUTH_TOKEN_KEY]: "token" }),
-    ).toBe(ORBIZ_LOGIN_PATH);
-    expect(
-      guardDecision("/test-orbiz/admin", { [ORBIZ_TOKEN_KEY]: "token" }),
     ).toBeNull();
   });
 
-  it("rute invoicing memakai access_token, bukan tokenOrbiz", () => {
-    expect(requiredTokenCookies("/invoicing-service")).toEqual([
-      AUTH_TOKEN_KEY,
-    ]);
-    expect(
-      guardDecision("/invoicing-service", { [ORBIZ_TOKEN_KEY]: "token" }),
-    ).toBe("/auth-crud/login");
+  it("semua rute yang dilindungi memakai access_token yang sama (Hari 21)", () => {
+    for (const path of [
+      "/invoicing-service",
+      "/auth-crud",
+      "/test-orbiz/admin",
+    ]) {
+      expect(requiredTokenCookies(path)).toEqual([AUTH_TOKEN_KEY]);
+    }
   });
 });
 

@@ -60,7 +60,10 @@ Laravel belum ada, setidaknya tidak mengunci diri ke salah satunya.
 - Auth: login mock `POST /api/orbiz/login` (dua akun demo), token
   dikenali dari nilainya, peran `admin`/`user` (Hari 16). Token disimpan
   di `localStorage` + cermin cookie `access_token` untuk `proxy.ts`
-  (Hari 15) — cookie cermin sengaja BUKAN httpOnly.
+  (Hari 15) — cookie cermin sengaja BUKAN httpOnly. Satu sesi untuk
+  semua sandbox (Hari 21): login auth-crud dan login test-orbiz
+  menulis key yang sama (`access_token` + `authUser`), jadi token dari
+  salah satunya dikenali di mana-mana.
 - Kontrak lengkapnya ada di `docs/openapi.yaml` (Hari 17) — patokan
   yang harus dipenuhi Laravel nanti.
 
@@ -123,8 +126,9 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
   (invoice menyimpan salinan objek paketnya). Laravel harus memutuskan
   secara eksplisit: tolak, atau hapus dan biarkan salinan invoice.
 - `POST /api/pinjaman|kendaraan|konsumen` tidak memeriksa token sama
-  sekali (celah mock; auth diselaraskan Hari 21, target Laravel: wajib
-  Bearer + peran).
+  sekali (celah mock; Hari 21 hanya menyelaraskan sesi auth-crud dan
+  test-orbiz, bukan menutup celah ini — target Laravel: wajib Bearer
+  - peran).
 - `GET /api/packages` dan `/getcustomer|getparts|getunit` mengembalikan
   SEMUA item dalam satu halaman (sengaja — katalog kecil, dipakai
   dropdown). Laravel boleh memakai paginasi server yang benar, asal
@@ -139,6 +143,11 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
   refresh. Laravel/Sanctum memakai token sungguhan + httpOnly cookie —
   `proxy.ts` dan `authContext` harus ikut berubah saat itu (di luar
   30 hari).
+- `GET /api/sanctum/csrf-cookie` mengembalikan token CSRF acak per masa
+  hidup proses server (Hari 21), tetapi token itu tidak pernah
+  divalidasi route mana pun dan tidak terikat ke sesi pengguna — jadi
+  tetap mock, bukan keamanan sungguhan. Laravel/Sanctum memakai token
+  CSRF yang divalidasi server.
 
 ### Syarat halaman baru (checklist)
 
@@ -160,8 +169,10 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
   untuk `user`).
 - Halaman tulis (`create`/`edit`) hanya untuk `admin` — ditegakkan di
   client (redirect ke list induk) DAN di API (401/403).
-- Sesi `test-orbiz` (`tokenOrbiz`) terpisah dari sesi utama
-  (`access_token`) — jangan dicampur.
+- Satu sesi untuk auth-crud dan test-orbiz (Hari 21): keduanya memakai
+  `access_token` + `authUser` — login di salah satunya dikenali di
+  mana-mana. Halaman loginnya tetap terpisah (`/auth-crud/login` dan
+  `/test-orbiz/login`); yang disatukan hanya key token/sesinya.
 - Yang BELUM ada (di luar 30 hari): httpOnly cookie, validasi token
   kriptografis, RBAC penuh, audit trail permanen.
 

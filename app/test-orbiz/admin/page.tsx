@@ -3,9 +3,10 @@
 import SubPageHeader from "@/app/components/SubPageHeader";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
 import apiClient, {
-  clearCookieValue,
+  AUTH_TOKEN_KEY,
+  AUTH_USER_KEY,
+  clearAuthCookie,
   isAxiosError,
-  ORBIZ_TOKEN_KEY,
 } from "@/app/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -45,17 +46,32 @@ function subscribeOrbizAuth(callback: () => void): () => void {
 
 function getClientOrbizSnapshot(): OrbizAuthSnapshot {
   if (typeof window === "undefined") return SERVER_ORBIZ_AUTH;
-  const rawToken = localStorage.getItem("tokenOrbiz");
-  const rawUser = localStorage.getItem("userOrbiz");
+  // Satu sesi untuk semua sandbox (Hari 21): baca key yang sama dengan
+  // auth-crud (`access_token` + `authUser`). `authUser` berisi objek user
+  // JSON (ditulis `authContext.setAuth`); bila isinya bukan JSON yang
+  // valid, pakai apa adanya sebagai nama tampilan.
+  const rawToken = localStorage.getItem(AUTH_TOKEN_KEY);
+  const rawUser = localStorage.getItem(AUTH_USER_KEY);
   if (rawToken === cachedOrbizToken && rawUser === cachedOrbizUser) {
     return cachedOrbizSnapshot;
   }
   cachedOrbizToken = rawToken;
   cachedOrbizUser = rawUser;
+  let displayName = "Admin Orbiz";
+  if (rawUser) {
+    try {
+      const parsed = JSON.parse(rawUser) as { name?: unknown };
+      if (typeof parsed.name === "string" && parsed.name) {
+        displayName = parsed.name;
+      }
+    } catch {
+      displayName = rawUser;
+    }
+  }
   cachedOrbizSnapshot = {
     checked: true,
     authorized: Boolean(rawToken),
-    currentUser: rawUser || "Admin Orbiz",
+    currentUser: displayName,
   };
   return cachedOrbizSnapshot;
 }
@@ -113,9 +129,9 @@ const AdminPage = () => {
   }, [authorized, checked, router]);
 
   const handleLogout = () => {
-    localStorage.removeItem("tokenOrbiz");
-    localStorage.removeItem("userOrbiz");
-    clearCookieValue(ORBIZ_TOKEN_KEY);
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(AUTH_USER_KEY);
+    clearAuthCookie();
     window.dispatchEvent(new Event(ORBIZ_AUTH_EVENT));
     router.push("/test-orbiz");
   };

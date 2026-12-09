@@ -2,9 +2,11 @@
  * Route guard — keputusan guard rute (Hari 15).
  *
  * File ini adalah SATU-SATUNYA sumber untuk:
- * - nama key penyimpanan token auth (`AUTH_TOKEN_KEY`, `AUTH_USER_KEY`,
- *   `ORBIZ_TOKEN_KEY`) — `app/lib/api.ts` dan `authContext` wajib memakai
- *   konstanta ini, bukan string literal sendiri;
+ * - nama key penyimpanan token auth (`AUTH_TOKEN_KEY`, `AUTH_USER_KEY`)
+ *   — `app/lib/api.ts` dan `authContext` wajib memakai konstanta ini,
+ *   bukan string literal sendiri. Hanya ada SATU pasang key untuk semua
+ *   sesi (Hari 21): login auth-crud dan login test-orbiz menulis key
+ *   yang sama, supaya token dari salah satunya dikenali di mana-mana;
  * - daftar rute yang dilindungi middleware dan rute publik di bawahnya;
  * - keputusan murni "apakah pathname ini butuh login, dan ke halaman
  *   login mana pengunjung tanpa token diarahkan".
@@ -33,8 +35,6 @@
 export const AUTH_TOKEN_KEY = "access_token";
 /** Key data user di localStorage. */
 export const AUTH_USER_KEY = "authUser";
-/** Key token admin test-orbiz di localStorage (+ cookie cerminnya). */
-export const ORBIZ_TOKEN_KEY = "tokenOrbiz";
 /** Halaman login utama sandbox. */
 export const LOGIN_PATH = "/auth-crud/login";
 /** Halaman login admin test-orbiz. */
@@ -84,18 +84,15 @@ export function isProtectedPath(pathname: string): boolean {
 
 /**
  * Cookie token yang diterima untuk satu pathname.
- * - `/test-orbiz/admin/*` memakai sesi Orbiz sendiri (`tokenOrbiz`);
- *   token `access_token` dari login auth-crud tidak berlaku di sana
- *   (konsisten dengan guard client di `app/test-orbiz/admin/page.tsx`).
- * - Rute lain yang dilindungi memakai `access_token`.
+ *
+ * Sejak Hari 21 hanya ada satu sesi: `access_token` berlaku untuk SEMUA
+ * rute yang dilindungi, termasuk `/test-orbiz/admin/*` — login lewat
+ * auth-crud maupun lewat login test-orbiz menulis key yang sama, jadi
+ * token dari salah satunya dikenali di mana-mana. Halaman login tujuan
+ * tetap berbeda (`loginPathFor`): admin test-orbiz yang belum login
+ * diarahkan ke `/test-orbiz/login`, bukan ke login auth-crud.
  */
-export function requiredTokenCookies(pathname: string): string[] {
-  if (
-    pathname === "/test-orbiz/admin" ||
-    pathname.startsWith("/test-orbiz/admin/")
-  ) {
-    return [ORBIZ_TOKEN_KEY];
-  }
+export function requiredTokenCookies(_pathname: string): string[] {
   return [AUTH_TOKEN_KEY];
 }
 
