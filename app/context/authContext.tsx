@@ -41,7 +41,6 @@ interface AuthSnapshot {
 interface AuthContextType extends AuthSnapshot {
   setAuth: (user: User, token: string) => void;
   logout: () => void;
-  loginWithOAuth: (provider: "google" | "github") => void;
 }
 
 const AUTH_CHANGE_EVENT = "auth-storage-change";
@@ -170,15 +169,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     emitAuthChange();
   }, []);
 
-  const loginWithOAuth = useCallback(async (provider: "google" | "github") => {
-    try {
-      const redirectUrl = `/api/auth/${provider}/redirect`;
-      window.location.href = redirectUrl;
-    } catch (error) {
-      console.error("OAuth login failed:", error);
-    }
-  }, []);
-
   return (
     <AuthContext.Provider
       value={{
@@ -187,7 +177,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isRestoringAuth,
         setAuth,
         logout,
-        loginWithOAuth,
       }}
     >
       {children}
