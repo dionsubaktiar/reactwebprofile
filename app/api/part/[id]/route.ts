@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getByIdOr404,
+  logActivity,
   parsePositiveId,
   partsStore,
   removeById,
   replaceById,
 } from "../../_store";
 import { validatePart } from "../../_validate";
+import { activitySummary } from "@/app/lib/activity";
 
 export async function GET(
   request: NextRequest,
@@ -47,7 +49,9 @@ export async function PUT(
           ? String(body.nama_barang)
           : existing.nama_barang,
       kendaraan:
-        body.kendaraan !== undefined ? String(body.kendaraan) : existing.kendaraan,
+        body.kendaraan !== undefined
+          ? String(body.kendaraan)
+          : existing.kendaraan,
       merk: body.merk !== undefined ? String(body.merk) : existing.merk,
       id: numId,
       harga:
@@ -59,6 +63,15 @@ export async function PUT(
       return NextResponse.json({ message: error }, { status: 400 });
     }
     const updated = replaceById(partsStore, numId, merged);
+    // Riwayat aktivitas (Hari 13): hanya setelah update berhasil.
+    if (updated) {
+      logActivity({
+        aksi: "ubah",
+        entitas: "part",
+        id: numId,
+        ringkasan: activitySummary("ubah", "part", updated),
+      });
+    }
     return NextResponse.json({
       message: "Part updated successfully",
       data: updated,
@@ -77,8 +90,20 @@ export async function DELETE(
 ) {
   const { id } = await params;
   const numId = parsePositiveId(id);
-  if (numId === null || !removeById(partsStore, numId)) {
+  if (numId === null) {
     return NextResponse.json({ message: "Part not found" }, { status: 404 });
   }
+  // Ambil dulu untuk ringkasan log — `removeById` hanya mengembalikan boolean.
+  const existing = getByIdOr404(partsStore, numId);
+  if (!existing || !removeById(partsStore, numId)) {
+    return NextResponse.json({ message: "Part not found" }, { status: 404 });
+  }
+  // Riwayat aktivitas (Hari 13): hanya setelah delete berhasil.
+  logActivity({
+    aksi: "hapus",
+    entitas: "part",
+    id: numId,
+    ringkasan: activitySummary("hapus", "part", existing),
+  });
   return NextResponse.json({ message: "Part deleted successfully" });
 }

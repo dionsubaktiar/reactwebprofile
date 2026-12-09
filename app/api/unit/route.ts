@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   customersStore,
   getByIdOr404,
+  logActivity,
   nextId,
   paginate,
   unitsStore,
 } from "../_store";
 import { validateUnit } from "../_validate";
+import { activitySummary } from "@/app/lib/activity";
 import type { Unit } from "@/app/lib/types";
 
 export async function GET(request: NextRequest) {
@@ -45,6 +47,13 @@ export async function POST(request: NextRequest) {
         getByIdOr404(customersStore, Number(body.id_customer)) ?? undefined,
     };
     unitsStore.items.unshift(newUnit);
+    // Riwayat aktivitas (Hari 13): hanya setelah create berhasil.
+    logActivity({
+      aksi: "buat",
+      entitas: "unit",
+      id: newUnit.id,
+      ringkasan: activitySummary("buat", "unit", newUnit),
+    });
     return NextResponse.json(
       { message: "Unit created successfully", data: newUnit },
       { status: 201 },

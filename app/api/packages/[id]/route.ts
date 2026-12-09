@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getByIdOr404,
+  logActivity,
   packagesStore,
   parsePositiveId,
   removeById,
   replaceById,
 } from "../../_store";
 import { validatePackage } from "../../_validate";
+import { activitySummary } from "@/app/lib/activity";
 
 /**
  * Route per-paket (Hari 11) — mengikuti pola `customer/[id]/route.ts`
@@ -71,6 +73,15 @@ export async function PUT(
       ...merged,
       kode_packages: String(merged.kode_packages).trim(),
     });
+    // Riwayat aktivitas (Hari 13): hanya setelah update berhasil.
+    if (updated) {
+      logActivity({
+        aksi: "ubah",
+        entitas: "paket",
+        id: numId,
+        ringkasan: activitySummary("ubah", "paket", updated),
+      });
+    }
     return NextResponse.json({
       message: "Package updated successfully",
       data: updated,
@@ -86,8 +97,20 @@ export async function DELETE(
 ) {
   const { id } = await params;
   const numId = parsePositiveId(id);
-  if (numId === null || !removeById(packagesStore, numId)) {
+  if (numId === null) {
     return NextResponse.json({ message: "Package not found" }, { status: 404 });
   }
+  // Ambil dulu untuk ringkasan log — `removeById` hanya mengembalikan boolean.
+  const existing = getByIdOr404(packagesStore, numId);
+  if (!existing || !removeById(packagesStore, numId)) {
+    return NextResponse.json({ message: "Package not found" }, { status: 404 });
+  }
+  // Riwayat aktivitas (Hari 13): hanya setelah delete berhasil.
+  logActivity({
+    aksi: "hapus",
+    entitas: "paket",
+    id: numId,
+    ringkasan: activitySummary("hapus", "paket", existing),
+  });
   return NextResponse.json({ message: "Package deleted successfully" });
 }

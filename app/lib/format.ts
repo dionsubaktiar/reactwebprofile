@@ -21,9 +21,20 @@ export const formatDateId = (
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }
+  },
 ): string => {
   return new Date(value).toLocaleDateString("id-ID", options);
+};
+
+/** Format tanggal + jam ke bahasa Indonesia, mis. "30 Nov 2026, 09.05". */
+export const formatDateTimeId = (value: string | Date): string => {
+  return new Date(value).toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 };
 
 /** Format angka kilometer dengan pemisah ribuan id-ID. */

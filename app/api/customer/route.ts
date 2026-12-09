@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { customersStore, nextId, paginate } from "../_store";
+import { customersStore, logActivity, nextId, paginate } from "../_store";
 import { validateCustomer } from "../_validate";
+import { activitySummary } from "@/app/lib/activity";
 import type { Customer } from "@/app/lib/types";
 
 export async function GET(request: NextRequest) {
@@ -32,6 +33,13 @@ export async function POST(request: NextRequest) {
       updated_at: today,
     };
     customersStore.items.unshift(newCustomer);
+    // Riwayat aktivitas (Hari 13): hanya setelah create berhasil.
+    logActivity({
+      aksi: "buat",
+      entitas: "customer",
+      id: newCustomer.id,
+      ringkasan: activitySummary("buat", "customer", newCustomer),
+    });
     return NextResponse.json(
       { message: "Customer created successfully", data: newCustomer },
       { status: 201 },
