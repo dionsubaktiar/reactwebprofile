@@ -117,6 +117,49 @@ export interface Pagination {
   total?: number;
 }
 
+/**
+ * Tipe entitas pengajuan-kredit (Hari 14) — SATU-SATUNYA definisi.
+ *
+ * Dipindahkan dari interface lokal di `app/pengajuan-kredit/page.tsx`,
+ * `create/page.tsx`, dan `details/page.tsx` (pola yang sama dengan
+ * invoicing Hari 1). `harga_kendaraan` disimpan sebagai string di mock,
+ * sama seperti `down_payment`/`angsuran` — halaman mengonversi dengan
+ * `Number()` saat menghitung.
+ */
+export type PinjamanStatus = "Disetujui" | "Dalam Review";
+
+export interface Kendaraan {
+  id: number;
+  dealer: string;
+  merk_kendaraan: string;
+  model_kendaraan: string;
+  warna_kendaraan: string;
+  harga_kendaraan: string;
+}
+
+export interface Konsumen {
+  id: number;
+  username: string;
+  email: string;
+  nama: string;
+  nik: string;
+  tanggal_lahir: string;
+  status_perkawinan: string;
+  data_pasangan: string | null;
+}
+
+export interface Pinjaman {
+  id: number;
+  asuransi: string;
+  down_payment: string;
+  tenor: number;
+  angsuran: string;
+  /** Opsional: pengajuan baru dari POST mock selalu "Dalam Review". */
+  status?: PinjamanStatus;
+  kendaraan: Kendaraan;
+  konsumen: Konsumen;
+}
+
 /** Bentuk `data` untuk respons list: `{ message, data: Paginated<T> }`. */
 export interface Paginated<T> extends Pagination {
   data: T[];
