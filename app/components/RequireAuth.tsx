@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/context/authContext";
 
 /**
- * Route guard client-side sementara (roadmap Hari 5).
- * Halaman yang dibungkus komponen ini hanya bisa dibuka bila sudah login;
- * bila belum, pengguna diarahkan ke /auth-crud/login.
+ * Route guard client-side (Hari 5) — lapisan kedua setelah `proxy.ts`
+ * (Hari 15). Halaman yang dibungkus komponen ini hanya bisa dibuka bila
+ * sudah login; bila belum, pengguna diarahkan ke /auth-crud/login.
  *
- * Ini lapisan sementara sampai guard middleware Next.js yang sesungguhnya
- * dipasang di Hari 15 — guard ini tidak menggantikan validasi token di
- * server, hanya mencegah halaman privat dibuka lewat navigasi/URL langsung
- * tanpa sesi login.
+ * Middleware sudah menolak request tanpa token di server, tetapi guard
+ * ini tetap dibutuhkan: ia membaca sesi dari `localStorage` (sumber yang
+ * sama dengan cookie cermin middleware) dan menampilkan UI yang sesuai —
+ * mis. spinner saat sesi dipulihkan — serta menutup celah bila cookie
+ * cermin terhapus sementara token `localStorage` masih ada, dan sebaliknya.
  */
 export default function RequireAuth({ children }: { children: ReactNode }) {
   const { token, isRestoringAuth } = useAuth();

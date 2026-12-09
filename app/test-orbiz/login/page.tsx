@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { ORBIZ_TOKEN_KEY, setCookieValue } from "@/app/lib/api";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { FiLock, FiMail } from "react-icons/fi";
 import { FiAlertCircle } from "react-icons/fi";
@@ -21,13 +21,19 @@ const LoginPageOrbiz = () => {
     setError(null);
 
     try {
-      const response = await apiClient.post("/orbiz/login", { email, password });
+      const response = await apiClient.post("/orbiz/login", {
+        email,
+        password,
+      });
       const { access_token: token, user } = response.data ?? {};
       if (!token || !user) {
         throw new Error("Respons login tidak lengkap.");
       }
       localStorage.setItem("tokenOrbiz", String(token));
       localStorage.setItem("userOrbiz", user.name || user.email || email);
+      // Cookie cermin supaya middleware bisa menjaga /test-orbiz/admin
+      // (nilai sama dengan localStorage; lihat app/lib/route-guard.ts).
+      setCookieValue(ORBIZ_TOKEN_KEY, String(token));
       router.push("/test-orbiz/admin");
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.data?.message) {
@@ -44,7 +50,11 @@ const LoginPageOrbiz = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans antialiased">
-      <SubPageHeader title="Login Administrator" subtitle="Masuk untuk mengelola katalog buku" backUrl="/test-orbiz" />
+      <SubPageHeader
+        title="Login Administrator"
+        subtitle="Masuk untuk mengelola katalog buku"
+        backUrl="/test-orbiz"
+      />
 
       <main className="mx-auto flex max-w-md items-center justify-center px-4 py-12 md:py-20">
         <div className="w-full rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
@@ -62,7 +72,10 @@ const LoginPageOrbiz = () => {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+              <label
+                htmlFor="email"
+                className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+              >
                 Email Administrator
               </label>
               <div className="relative mt-1">
@@ -80,7 +93,10 @@ const LoginPageOrbiz = () => {
             </div>
 
             <div>
-              <label htmlFor="password" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+              <label
+                htmlFor="password"
+                className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+              >
                 Kata Sandi
               </label>
               <div className="relative mt-1">
@@ -113,12 +129,21 @@ const LoginPageOrbiz = () => {
               disabled={isLoading}
               className="w-full rounded-xl bg-indigo-600 py-3 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 transition disabled:opacity-50"
             >
-              {isLoading ? "Memproses Autentikasi..." : "Masuk ke Dashboard Admin"}
+              {isLoading
+                ? "Memproses Autentikasi..."
+                : "Masuk ke Dashboard Admin"}
             </button>
           </form>
 
           <p className="mt-4 rounded-xl bg-slate-50 p-3 text-center text-xs leading-relaxed text-slate-500 dark:bg-zinc-950 dark:text-zinc-400">
-            Akun demo (mode mock): <span className="font-semibold text-slate-700 dark:text-zinc-200">admin@orbiz.com</span> / <span className="font-semibold text-slate-700 dark:text-zinc-200">admin123</span>
+            Akun demo (mode mock):{" "}
+            <span className="font-semibold text-slate-700 dark:text-zinc-200">
+              admin@orbiz.com
+            </span>{" "}
+            /{" "}
+            <span className="font-semibold text-slate-700 dark:text-zinc-200">
+              admin123
+            </span>
           </p>
         </div>
       </main>

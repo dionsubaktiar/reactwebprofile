@@ -297,3 +297,31 @@
   - `harga_kendaraan`/`down_payment`/`angsuran` tetap string di mock (konsisten dengan kontrak lama); konversi `Number()` sudah ada di halaman yang menghitung.
 - **PR Hari 11–13 — dependensi Hari 14:** cek live GitHub di run ini tidak bisa diselesaikan — `list_pull_requests` gagal 3× ("service restarted", pola yang sama dengan kegagalan `create_branch` sejak 28 Nov); `github status` tetap `connected`/`authenticated`. Keadaan terakhir yang terverifikasi (30 Nov 09.00 WIB): main di `ea17135`, PR #10–#15 dan #20 open-redundan, PR Hari 11–13 belum terbentuk. Retry push + PR rantai Hari 11 → 12 → 13 → 14 dicoba setelah kode Hari 14 selesai — hasilnya dicatat di laporan run `hari-14.md`.
 - **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 dan #20 (isinya sudah di main); (2) merge PR Hari 11, lalu Hari 12, lalu Hari 13, lalu Hari 14, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.
+
+---
+
+## Hari 15 — Route guard yang benar (2 Des 2026)
+
+- **Branch/PR:** `day-15-route-guard-middleware` → `day-14-pengajuan-pola-invoicing` (PR Hari 11, Hari 12, Hari 13, dan Hari 14 belum terbentuk — lihat catatan di bawah). Dikerjakan di atas branch Hari 14 (`40246b1`); PR hari sebelumnya belum di-merge karena belum terbentuk, sesuai aturan body.
+- **Yang dikerjakan:**
+  - `proxy.ts` (baru, root): guard server-side untuk `invoicing-service/*`, `auth-crud/*` (kecuali `login`/`register`/`callback`), dan `test-orbiz/admin/*` — tanpa cookie token, request diarahkan ke halaman login sebelum halaman sempat di-render. Roadmap menulis `middleware.ts`; file ini memakai `proxy.ts` karena Next 16.2 sudah menandai konvensi `middleware` sebagai deprecated (build dengan `middleware.ts` memunculkan peringatan itu; dengan `proxy.ts` peringatan hilang). Isi dan perilaku sama; yang berubah hanya nama file/fungsi.
+  - `app/lib/route-guard.ts` (baru): logika guard murni yang bisa diuji — `isProtectedPath`, `isPublicAuthPath`, `requiredTokenCookies`, `loginPathFor`, `guardDecision`. Juga satu-satunya definisi key token (`AUTH_TOKEN_KEY` = `access_token`, `AUTH_USER_KEY`, `ORBIZ_TOKEN_KEY`) — `app/lib/api.ts` dan `authContext` kini mengimpor dari sini (sebelumnya key didefinisikan di `api.ts`).
+  - `app/lib/api.ts`: helper cookie cermin `setCookieValue`/`clearCookieValue`/`setAuthCookie`/`clearAuthCookie` (max-age 30 hari, `SameSite=Lax`) dan ekspor ulang key dari `route-guard.ts`; interceptor 401 kini juga menghapus cookie cermin supaya middleware tidak lagi menganggap sesi masih ada setelah token dibersihkan.
+  - `app/context/authContext.tsx`: `setAuth` menulis cookie cermin `access_token` bersamaan dengan `localStorage`; `logout` dan jalur data user rusak menghapus keduanya.
+  - `app/test-orbiz/login/page.tsx` + `admin/page.tsx`: login menulis cookie cermin `tokenOrbiz`, logout menghapusnya — supaya `/test-orbiz/admin` ikut terjaga. Admin Orbiz memakai tokennya sendiri: `access_token` saja tidak cukup untuk masuk `/test-orbiz/admin` (konsisten dengan guard client di halaman itu), dan redirect-nya ke `/test-orbiz/login`, bukan `/auth-crud/login`.
+  - `app/components/RequireAuth.tsx`: komentar diperbarui — kini lapisan kedua setelah `proxy.ts`, bukan lagi "sementara".
+  - Test baru: `app/lib/__tests__/route-guard.test.ts` (12 test — rute dilindungi/publik, redirect tanpa token, cookie kosong, token Orbiz vs `access_token`, round-trip cookie).
+- **Verifikasi:**
+  - `npx tsc --noEmit`: bersih.
+  - `npm run lint`: exit 0 — **0 error, 0 warning**.
+  - `npm test`: **140/140 PASS** (16 file; 128 lama + 12 baru route-guard).
+  - `npm run build`: sukses, **69/69 halaman**; `ƒ Proxy (Middleware)` terdaftar, tanpa peringatan deprecasi.
+  - Smoke test server prod lokal (port 3115): `/invoicing-service` tanpa cookie → 307 ke `/auth-crud/login`; dengan cookie `access_token` → 200; `/auth-crud` tanpa cookie → 307; `/auth-crud/login` dan `/auth-crud/register` tanpa cookie → 200; `/test-orbiz/admin` tanpa cookie → 307 ke `/test-orbiz/login`; dengan cookie `tokenOrbiz` → 200; dengan `access_token` saja → 307 ke `/test-orbiz/login`; `/` tanpa cookie → 200; login mock `admin@orbiz.com`/`admin123` → token, dipakai sebagai cookie → 200; login kredensial salah → 401.
+  - Prettier: hanya file yang disentuh Hari 15 yang diformat (sebagian besar pemenggalan baris panjang yang memang belum mengikuti `.prettierrc`).
+- **Catatan jujur:**
+  - Guard ini memeriksa KEBERADAAN cookie token yang tidak kosong — bukan keabsahan kriptografis token. Cookie cermin sengaja BUKAN httpOnly (nilainya sama dengan yang sudah ada di `localStorage`); pemindahan ke httpOnly cookie + validasi token di server adalah pekerjaan migrasi Laravel, di luar 30 hari. Guard menutup lubang "buka URL langsung tanpa login", bukan menggantikan autentikasi server.
+  - Route API mock (`/api/*`) tidak dijaga middleware — sengaja, sesuai desain sandbox; otorisasi per-aksi API masuk Hari 16/21.
+  - Alur login di browser sungguhan (klik login → cookie tertulis → halaman terbuka) belum diuji klik-ketik; yang dibuktikan adalah rantai HTTP-nya (login mock → token → cookie → 200) dan unit test logika guard.
+  - `proxy.ts` adalah nama konvensi Next 16; bila repo suatu hari turun ke Next 15 atau naik ke versi yang menghapus `proxy`, file ini yang disesuaikan.
+- **PR Hari 11–14 — dependensi Hari 15:** cek live GitHub di run ini BERHASIL (MCP pulih): main masih di `ea17135`, PR open #8, #10–#15, #20 (semuanya redundan / Hermes, jangan di-merge); PR Hari 11–14 belum terbentuk. Retry push + PR rantai Hari 11 → 12 → 13 → 14 → 15 dicoba setelah kode Hari 15 selesai — hasilnya dicatat di laporan run `hari-15.md`.
+- **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 dan #20 (isinya sudah di main); (2) merge PR Hari 11, lalu Hari 12, Hari 13, Hari 14, lalu Hari 15, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.
