@@ -2,6 +2,8 @@
 
 import SubPageHeader from "@/app/components/SubPageHeader";
 import apiClient from "@/app/lib/api";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 import type { ApiResponse, Invoice, Part } from "@/app/lib/types";
 import { formatDateId, formatIDR } from "@/app/lib/format";
 import {
@@ -25,6 +27,8 @@ import {
 } from "react-icons/fi";
 
 function PartDetail() {
+  // Peran (Hari 16): tombol edit hanya untuk admin.
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const partId = Number(id);
@@ -133,12 +137,14 @@ function PartDetail() {
             Detail suku cadang dan invoice yang memakai part ini.
           </p>
         </div>
-        <Link
-          href={`/invoicing-service/parts/edit?id=${part.id}`}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-        >
-          <FiEdit2 size={15} /> Edit Part
-        </Link>
+        {canManage(user?.role) && (
+          <Link
+            href={`/invoicing-service/parts/edit?id=${part.id}`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+          >
+            <FiEdit2 size={15} /> Edit Part
+          </Link>
+        )}
       </div>
 
       {/* Detail part */}

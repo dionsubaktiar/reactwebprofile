@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessInvoiceWrite, denyUnlessManage } from "../../_auth";
 import {
   getByIdOr404,
   invoicesStore,
@@ -50,6 +51,10 @@ export async function PUT(
       );
     }
     const body = await request.json();
+    // Aturan tulis invoice (Hari 16): update yang hanya mengubah
+    // status diizinkan untuk user biasa; edit field lain hanya admin.
+    const denied = denyUnlessInvoiceWrite(request, body);
+    if (denied) return denied;
     const merged = {
       ...existing,
       kode_invoice:
@@ -155,6 +160,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  // Hanya admin yang boleh menulis (Hari 16).
+  const denied = denyUnlessManage(request);
+  if (denied) return denied;
   const { id } = await params;
   const numId = parsePositiveId(id);
   if (numId === null) {

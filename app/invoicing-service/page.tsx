@@ -55,6 +55,8 @@ import RowActions from "./_components/RowActions";
 import SearchBar from "./_components/SearchBar";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
 import StatusBadge from "./_components/StatusBadge";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 
 // Fallback high-fidelity sample data to guarantee clean rendering if remote API is offline
 const FALLBACK_INVOICES: Invoice[] = [
@@ -242,6 +244,10 @@ const ACTIVITY_ACTION_META: Record<
 };
 
 const MainPageInvoice = () => {
+  // Peran (Hari 16): user biasa tidak melihat tombol buat/edit/hapus —
+  // mereka hanya boleh lihat dan mengubah status invoice.
+  const { user } = useAuth();
+  const canManageInvoice = canManage(user?.role);
   const [invoice, setInvoice] = useState<Invoice[]>(FALLBACK_INVOICES);
   const [pagination, setPagination] = useState<PaginationType | null>({
     current_page: 1,
@@ -530,12 +536,14 @@ const MainPageInvoice = () => {
                 <FiDownload className="text-indigo-500" />
                 {isExporting ? "Mengekspor..." : "Export CSV"}
               </button>
-              <Link
-                href="/invoicing-service/invoice/create"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-              >
-                <FiPlus size={15} /> Buat Invoice Baru
-              </Link>
+              {canManageInvoice && (
+                <Link
+                  href="/invoicing-service/invoice/create"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+                >
+                  <FiPlus size={15} /> Buat Invoice Baru
+                </Link>
+              )}
             </>
           }
         />
@@ -732,11 +740,17 @@ const MainPageInvoice = () => {
                             icon: <FiEye size={13} />,
                             href: `/invoicing-service/invoice/view?id=${inv.id}`,
                           },
-                          {
-                            label: "Edit Data",
-                            icon: <FiEdit2 size={13} />,
-                            href: `/invoicing-service/invoice/edit?id=${inv.id}`,
-                          },
+                          // Edit hanya admin (Hari 16); user biasa
+                          // hanya boleh lihat dan mengubah status.
+                          ...(canManageInvoice
+                            ? [
+                                {
+                                  label: "Edit Data",
+                                  icon: <FiEdit2 size={13} />,
+                                  href: `/invoicing-service/invoice/edit?id=${inv.id}`,
+                                },
+                              ]
+                            : []),
                           // Aksi status (Hari 6): hanya transisi
                           // berikutnya yang diizinkan yang ditampilkan.
                           ...(nextInvoiceStatus(
@@ -788,12 +802,17 @@ const MainPageInvoice = () => {
                                 },
                               ]
                             : []),
-                          {
-                            label: "Hapus Faktur",
-                            icon: <FiTrash2 size={13} />,
-                            danger: true,
-                            onClick: () => setDeleteTarget(inv),
-                          },
+                          // Hapus hanya admin (Hari 16).
+                          ...(canManageInvoice
+                            ? [
+                                {
+                                  label: "Hapus Faktur",
+                                  icon: <FiTrash2 size={13} />,
+                                  danger: true,
+                                  onClick: () => setDeleteTarget(inv),
+                                },
+                              ]
+                            : []),
                         ]}
                       />
                     </td>

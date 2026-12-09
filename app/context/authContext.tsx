@@ -14,11 +14,16 @@ import {
   clearAuthCookie,
   setAuthCookie,
 } from "@/app/lib/api";
+import { normalizeRole, type UserRole } from "@/app/lib/roles";
 
 interface User {
   id: number;
   name: string;
   email: string;
+  // Peran (Hari 16): "admin" bisa create/edit/delete, "user" hanya bisa
+  // lihat dan mengubah status invoice. Sesi lama yang tersimpan tanpa
+  // field ini dinormalisasi dari email (lihat `normalizeRole`).
+  role: UserRole;
   email_verified_at: string | null;
   provider: string | null;
   provider_id: string | null;
@@ -82,10 +87,17 @@ function getClientAuthSnapshot(): AuthSnapshot {
   if (rawToken && rawUser) {
     try {
       const parsedUser = JSON.parse(rawUser) as User;
+      // Normalisasi peran: sesi lama (sebelum Hari 16) tidak menyimpan
+      // `role`; turunkan dari email supaya admin lama tidak tiba-tiba
+      // kehilangan akses, dan login non-admin mendapat peran `user`.
+      const userWithRole: User = {
+        ...parsedUser,
+        role: normalizeRole(parsedUser),
+      };
       cachedRawToken = rawToken;
       cachedRawUser = rawUser;
       cachedSnapshot = {
-        user: parsedUser,
+        user: userWithRole,
         token: rawToken,
         isRestoringAuth: false,
       };
@@ -141,9 +153,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [router]);
 
   const setAuth = useCallback((nextUser: User, nextToken: string) => {
+    // Simpan dengan peran yang sudah dinormalisasi supaya sesi yang
+    // dibaca kembali selalu punya `role` (lihat `normalizeRole`).
+    const userWithRole: User = {
+      ...nextUser,
+      role: normalizeRole(nextUser),
+    };
     if (typeof window !== "undefined") {
       localStorage.setItem(AUTH_TOKEN_KEY, nextToken);
-      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(nextUser));
+      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userWithRole));
       // Tulis cookie cermin dengan nilai yang sama — middleware membaca
       // cookie ini (tidak bisa membaca localStorage). Bukan httpOnly:
       // pemindahan ke httpOnly cookie adalah pekerjaan migrasi Laravel.

@@ -1,25 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSessionUserFromRequest } from "../_auth";
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization") ?? "";
-  if (!authHeader.startsWith("Bearer ") || !authHeader.slice(7).trim()) {
+  // Peran (Hari 16): user dikembalikan berdasarkan token — token admin
+  // mendapat user admin, token user biasa mendapat user biasa. Token yang
+  // tidak dikenal tetap ditolak; nama dan bentuk respons disamakan dengan
+  // /api/orbiz/me dan POST /api/orbiz/login.
+  const user = getSessionUserFromRequest(request);
+  if (!user) {
     return NextResponse.json(
       { message: "Token otorisasi tidak valid." },
       { status: 401 },
     );
   }
 
-  return NextResponse.json({
-    user: {
-      id: 1,
-      name: "Admin Orbiz",
-      email: "admin@orbiz.com",
-      email_verified_at: null,
-      provider: "oauth",
-      provider_id: "mock-oauth-1",
-      avatar: null,
-      created_at: "2026-01-01T00:00:00.000Z",
-      updated_at: "2026-01-01T00:00:00.000Z",
-    },
-  });
+  return NextResponse.json({ user });
 }

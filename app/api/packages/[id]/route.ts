@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessManage } from "../../_auth";
 import {
   getByIdOr404,
   logActivity,
@@ -37,6 +38,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    // Hanya admin yang boleh menulis (Hari 16).
+    const denied = denyUnlessManage(request);
+    if (denied) return denied;
     const { id } = await params;
     const numId = parsePositiveId(id);
     if (numId === null) {
@@ -95,6 +99,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  // Hanya admin yang boleh menulis (Hari 16).
+  const denied = denyUnlessManage(request);
+  if (denied) return denied;
   const { id } = await params;
   const numId = parsePositiveId(id);
   if (numId === null) {

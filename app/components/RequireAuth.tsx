@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
+import { isWriteRoute, parentListPath } from "@/app/lib/route-guard";
 
 /**
  * Route guard client-side (Hari 5) — lapisan kedua setelah `proxy.ts`
@@ -14,16 +16,33 @@ import { useAuth } from "@/app/context/authContext";
  * sama dengan cookie cermin middleware) dan menampilkan UI yang sesuai —
  * mis. spinner saat sesi dipulihkan — serta menutup celah bila cookie
  * cermin terhapus sementara token `localStorage` masih ada, dan sebaliknya.
+ *
+ * Peran (Hari 16): halaman create/edit hanya untuk admin. Pengguna biasa
+ * yang membuka URL-nya langsung diarahkan ke list induknya. Ini lapisan
+ * UI — penegakan yang sesungguhnya ada di route API mock (401/403),
+ * sehingga menyembunyikan tombol saja tidak cukup dan sebaliknya.
  */
 export default function RequireAuth({ children }: { children: ReactNode }) {
-  const { token, isRestoringAuth } = useAuth();
+  const { user, token, isRestoringAuth } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!isRestoringAuth && !token) {
       router.replace("/auth-crud/login");
     }
   }, [isRestoringAuth, token, router]);
+
+  useEffect(() => {
+    if (
+      !isRestoringAuth &&
+      token &&
+      isWriteRoute(pathname) &&
+      !canManage(user?.role)
+    ) {
+      router.replace(parentListPath(pathname));
+    }
+  }, [isRestoringAuth, token, user, pathname, router]);
 
   if (isRestoringAuth) {
     return (
@@ -39,6 +58,12 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   if (!token) {
+    return null;
+  }
+
+  // Jangan render form tulis untuk peran user selama redirect berjalan —
+  // tanpa ini form sempat berkedip sebelum router.replace bekerja.
+  if (isWriteRoute(pathname) && !canManage(user?.role)) {
     return null;
   }
 

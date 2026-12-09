@@ -2,6 +2,8 @@
 
 import SubPageHeader from "@/app/components/SubPageHeader";
 import apiClient from "@/app/lib/api";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 import type { Unit } from "@/app/lib/types";
 import { formatDateId } from "@/app/lib/format";
 import { useState, useEffect, Suspense } from "react";
@@ -19,6 +21,8 @@ import {
 } from "react-icons/fi";
 
 const UnitDetailPage = () => {
+  // Peran (Hari 16): tombol edit hanya untuk admin.
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const hasValidId = Boolean(id);
@@ -113,12 +117,14 @@ const UnitDetailPage = () => {
             Detail unit armada, jatuh tempo surat-surat, dan data pemilik.
           </p>
         </div>
-        <Link
-          href={`/invoicing-service/units/edit?id=${unit.id}`}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-        >
-          <FiEdit2 size={15} /> Edit Unit
-        </Link>
+        {canManage(user?.role) && (
+          <Link
+            href={`/invoicing-service/units/edit?id=${unit.id}`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+          >
+            <FiEdit2 size={15} /> Edit Unit
+          </Link>
+        )}
       </div>
 
       <div className="p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 shadow-sm">
@@ -126,27 +132,39 @@ const UnitDetailPage = () => {
         <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
           <div>
             <dt className="text-xs font-medium text-zinc-500">No Polisi</dt>
-            <dd className="font-mono font-semibold text-zinc-900 dark:text-white mt-1">{unit.nopol}</dd>
+            <dd className="font-mono font-semibold text-zinc-900 dark:text-white mt-1">
+              {unit.nopol}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500">Tipe</dt>
-            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">{unit.tipe}</dd>
+            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">
+              {unit.tipe}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500">No Rangka</dt>
-            <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{unit.no_rangka ?? "-"}</dd>
+            <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+              {unit.no_rangka ?? "-"}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500">No Mesin</dt>
-            <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{unit.no_mesin ?? "-"}</dd>
+            <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+              {unit.no_mesin ?? "-"}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500">Driver</dt>
-            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">{unit.driver || "-"}</dd>
+            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">
+              {unit.driver || "-"}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500">Tahun</dt>
-            <dd className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300 mt-1">{unit.tahun}</dd>
+            <dd className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300 mt-1">
+              {unit.tahun}
+            </dd>
           </div>
           {jatuhTempo.map((item) => (
             <div key={item.label}>
@@ -190,13 +208,17 @@ const UnitDetailPage = () => {
             <dt className="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
               <FiMapPin /> Alamat
             </dt>
-            <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{unit.customers?.alamat ?? "-"}</dd>
+            <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+              {unit.customers?.alamat ?? "-"}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
               <FiUser /> PIC
             </dt>
-            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">{unit.customers?.pic ?? "-"}</dd>
+            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">
+              {unit.customers?.pic ?? "-"}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
@@ -216,7 +238,9 @@ const SuspenseUnitViewPage = () => (
   <Suspense
     fallback={
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <div className="p-16 text-center text-sm text-zinc-500">Memuat detail unit...</div>
+        <div className="p-16 text-center text-sm text-zinc-500">
+          Memuat detail unit...
+        </div>
       </main>
     }
   >

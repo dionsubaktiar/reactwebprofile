@@ -38,6 +38,8 @@ import DataTable from "../_components/DataTable";
 import PaginationControls from "../_components/Pagination";
 import RowActions from "../_components/RowActions";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 
 const FALLBACK_PARTS: Part[] = [
   {
@@ -94,6 +96,8 @@ const inputClassName =
   "w-28 px-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500";
 
 const PartsPage = () => {
+  // Peran (Hari 16): user biasa tidak melihat tombol tambah/edit/hapus.
+  const { user } = useAuth();
   // Seluruh katalog (bukan hanya halaman aktif) — lihat app/lib/list-filter.ts.
   const [parts, setParts] = useState<Part[]>(FALLBACK_PARTS);
   const [currentPage, setCurrentPage] = useState(1);
@@ -241,12 +245,14 @@ const PartsPage = () => {
               >
                 <FiTruck /> Unit
               </Link>
-              <Link
-                href="/invoicing-service/parts/create"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-              >
-                <FiPlus size={15} /> Tambah Suku Cadang
-              </Link>
+              {canManage(user?.role) && (
+                <Link
+                  href="/invoicing-service/parts/create"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+                >
+                  <FiPlus size={15} /> Tambah Suku Cadang
+                </Link>
+              )}
             </>
           }
         />
@@ -473,17 +479,22 @@ const PartsPage = () => {
                           icon: <FiEye size={13} />,
                           href: `/invoicing-service/parts/view?id=${part.id}`,
                         },
-                        {
-                          label: "Edit",
-                          icon: <FiEdit2 size={13} />,
-                          href: `/invoicing-service/parts/edit?id=${part.id}`,
-                        },
-                        {
-                          label: "Hapus",
-                          icon: <FiTrash2 size={13} />,
-                          danger: true,
-                          onClick: () => setDeleteTarget(part),
-                        },
+                        // Edit/hapus hanya admin (Hari 16).
+                        ...(canManage(user?.role)
+                          ? [
+                              {
+                                label: "Edit",
+                                icon: <FiEdit2 size={13} />,
+                                href: `/invoicing-service/parts/edit?id=${part.id}`,
+                              },
+                              {
+                                label: "Hapus",
+                                icon: <FiTrash2 size={13} />,
+                                danger: true,
+                                onClick: () => setDeleteTarget(part),
+                              },
+                            ]
+                          : []),
                       ]}
                     />
                   </td>

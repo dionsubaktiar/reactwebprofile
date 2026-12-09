@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import axios from 'axios';
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import axios from "axios";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { FiLock, FiMail } from "react-icons/fi";
-import { FiAlertCircle } from 'react-icons/fi';
-import apiClient from '@/app/lib/api';
-import { useAuth } from '@/app/context/authContext';
+import { FiAlertCircle } from "react-icons/fi";
+import apiClient from "@/app/lib/api";
+import { useAuth } from "@/app/context/authContext";
 
 export default function LoginPage() {
   const router = useRouter();
   const { setAuth } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -24,15 +24,15 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const res = await apiClient.post('/orbiz/login', { email, password });
+      const res = await apiClient.post("/orbiz/login", { email, password });
       const { access_token: token, user } = res.data ?? {};
       if (!token || !user) {
-        throw new Error('Respons login tidak lengkap.');
+        throw new Error("Respons login tidak lengkap.");
       }
       // Simpan token + user lewat satu sumber (authContext / api.ts),
       // supaya request berikutnya membawa header Authorization: Bearer.
       setAuth(user, token);
-      router.push('/auth-crud');
+      router.push("/auth-crud");
     } catch (err) {
       // Kredensial salah (401) atau form kosong (400) ditolak mock —
       // tampilkan pesan dan JANGAN redirect seolah berhasil.
@@ -41,7 +41,7 @@ export default function LoginPage() {
       } else if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError('Login gagal. Periksa koneksi lalu coba lagi.');
+        setError("Login gagal. Periksa koneksi lalu coba lagi.");
       }
     } finally {
       setIsSubmitting(false);
@@ -50,7 +50,10 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950">
-      <SubPageHeader title="Autentikasi Akun" subtitle="Masuk untuk mengelola artikel dan otorisasi konten" />
+      <SubPageHeader
+        title="Autentikasi Akun"
+        subtitle="Masuk untuk mengelola artikel dan otorisasi konten"
+      />
 
       <main className="mx-auto flex max-w-md items-center justify-center px-4 py-12">
         <div className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
@@ -63,7 +66,10 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="auth-login-email" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+              <label
+                htmlFor="auth-login-email"
+                className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+              >
                 Alamat Email
               </label>
               <div className="relative mt-1">
@@ -81,7 +87,10 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="auth-login-password" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+              <label
+                htmlFor="auth-login-password"
+                className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+              >
                 Kata Sandi
               </label>
               <div className="relative mt-1">
@@ -114,17 +123,36 @@ export default function LoginPage() {
               disabled={isSubmitting}
               className="mt-2 w-full rounded-xl bg-indigo-600 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
             >
-              {isSubmitting ? 'Memeriksa...' : 'Masuk Sekarang'}
+              {isSubmitting ? "Memeriksa..." : "Masuk Sekarang"}
             </button>
           </form>
 
           <p className="mt-4 rounded-xl bg-slate-50 p-3 text-center text-xs leading-relaxed text-slate-500 dark:bg-zinc-950 dark:text-zinc-400">
-            Akun demo (mode mock): <span className="font-semibold text-slate-700 dark:text-zinc-200">admin@orbiz.com</span> / <span className="font-semibold text-slate-700 dark:text-zinc-200">admin123</span>
+            Akun demo (mode mock) — Admin (bisa kelola data):{" "}
+            <span className="font-semibold text-slate-700 dark:text-zinc-200">
+              admin@orbiz.com
+            </span>{" "}
+            /{" "}
+            <span className="font-semibold text-slate-700 dark:text-zinc-200">
+              admin123
+            </span>
+            <br />
+            Pengguna biasa (hanya lihat + ubah status invoice):{" "}
+            <span className="font-semibold text-slate-700 dark:text-zinc-200">
+              user@orbiz.com
+            </span>{" "}
+            /{" "}
+            <span className="font-semibold text-slate-700 dark:text-zinc-200">
+              user123
+            </span>
           </p>
 
           <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
-            Belum memiliki akun?{' '}
-            <Link href="/auth-crud/register" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+            Belum memiliki akun?{" "}
+            <Link
+              href="/auth-crud/register"
+              className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            >
               Daftar disini
             </Link>
           </div>
