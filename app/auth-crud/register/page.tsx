@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import Link from "next/link";
 import { FiUserPlus, FiUser, FiMail, FiLock } from "react-icons/fi";
@@ -20,11 +19,11 @@ const RegisterPage = () => {
     setError(null);
     try {
       setIsLoading(true);
-      await apiClient.get("/sanctum/csrf-cookie");
+      await fetchCsrfCookie();
       await apiClient.post("/register", { name, email, password });
       router.push("/auth-crud/login");
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setError(String(err.response.data.message));
       } else {
         setError("Pendaftaran gagal. Periksa data isian lalu coba lagi.");

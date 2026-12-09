@@ -2,8 +2,11 @@
 
 import SubPageHeader from "@/app/components/SubPageHeader";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
-import axios from "axios";
-import apiClient, { clearCookieValue, ORBIZ_TOKEN_KEY } from "@/app/lib/api";
+import apiClient, {
+  clearCookieValue,
+  isAxiosError,
+  ORBIZ_TOKEN_KEY,
+} from "@/app/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { FiPlus, FiTrash2, FiLogOut, FiBookOpen, FiUser } from "react-icons/fi";
@@ -159,7 +162,7 @@ const AdminPage = () => {
       }
       setFormData({ title: "", author: "", genre: "" });
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setSubmitError(String(err.response.data.message));
       } else {
         setSubmitError("Gagal menyimpan buku ke server. Coba lagi.");

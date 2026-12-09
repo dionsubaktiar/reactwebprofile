@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
-import apiClient from "@/app/lib/api";
+import apiClient, { fetchCsrfCookie } from "@/app/lib/api";
 import { useAuth } from "@/app/context/authContext";
 import { canManage } from "@/app/lib/roles";
 import {
@@ -76,6 +76,7 @@ export default function AuthCrudPage() {
     setIsDeleting(true);
     setDeleteError(null);
     try {
+      await fetchCsrfCookie();
       await apiClient.delete(`/article/${deleteTarget.id}`);
       setArticles((prev) => prev.filter((a) => a.id !== deleteTarget.id));
       setDeleteTarget(null);

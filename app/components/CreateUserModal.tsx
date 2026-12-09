@@ -2,8 +2,7 @@
 
 import { Dialog, Transition } from "@headlessui/react";
 import { Fragment, useState } from "react";
-import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { isAxiosError } from "@/app/lib/api";
 import { FiX, FiUserPlus, FiMail, FiUser } from "react-icons/fi";
 
 interface User {
@@ -46,7 +45,7 @@ const CreateUserModal: React.FC<ModalProps> = ({ isOpen, closeModal, onCreated }
         closeModal();
       }, 700);
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setError(String(err.response.data.message));
       } else {
         setError("Gagal menambahkan pengguna. Periksa data isian lalu coba lagi.");

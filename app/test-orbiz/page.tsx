@@ -1,6 +1,6 @@
 "use client";
 
-import apiClient from "@/app/lib/api";
+import apiClient, { fetchCsrfCookie } from "@/app/lib/api";
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import SubPageHeader from "@/app/components/SubPageHeader";
@@ -63,7 +63,7 @@ const MainPage = () => {
     );
 
     try {
-      await apiClient.get("/sanctum/csrf-cookie");
+      await fetchCsrfCookie();
       await apiClient.post(`/books/likes/${bookId}`, {
         action: wasLiked ? "unlike" : "like",
       });

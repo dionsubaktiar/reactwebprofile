@@ -3,8 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { FiFileText, FiCheckCircle } from "react-icons/fi";
 
@@ -67,14 +66,14 @@ const EditArticlePage = () => {
     setSuccessMessage(null);
 
     try {
-      await apiClient.get("/sanctum/csrf-cookie");
+      await fetchCsrfCookie();
       await apiClient.put(`/article/${articleId}`, article);
       setSuccessMessage("Artikel berhasil diperbarui!");
       setTimeout(() => {
         router.push("/auth-crud");
       }, 800);
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setErrorMessage(String(err.response.data.message));
       } else {
         setErrorMessage("Gagal memperbarui artikel. Periksa koneksi lalu coba lagi.");

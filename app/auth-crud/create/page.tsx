@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { useAuth } from "../../context/authContext";
 import { FiFileText, FiCheckCircle } from "react-icons/fi";
@@ -38,7 +37,7 @@ const CreateArticlePage = () => {
     const authorName = user?.name || "Admin Developer";
 
     try {
-      await apiClient.get("/sanctum/csrf-cookie");
+      await fetchCsrfCookie();
       await apiClient.post("/article", { ...formData, author: authorName });
 
       setSuccessMessage("Artikel berhasil diterbitkan!");
@@ -47,7 +46,7 @@ const CreateArticlePage = () => {
         router.push("/auth-crud");
       }, 800);
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setErrorMessage(String(err.response.data.message));
       } else {
         setErrorMessage("Gagal menerbitkan artikel. Periksa koneksi atau isian lalu coba lagi.");

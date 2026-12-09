@@ -3,11 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import axios from "axios";
+import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { FiLock, FiMail } from "react-icons/fi";
 import { FiAlertCircle } from "react-icons/fi";
-import apiClient from "@/app/lib/api";
 import { useAuth } from "@/app/context/authContext";
 
 export default function LoginPage() {
@@ -24,6 +23,8 @@ export default function LoginPage() {
     setError(null);
 
     try {
+      // Alur Sanctum: ambil cookie CSRF dulu, baru POST login.
+      await fetchCsrfCookie();
       const res = await apiClient.post("/orbiz/login", { email, password });
       const { access_token: token, user } = res.data ?? {};
       if (!token || !user) {
@@ -36,7 +37,7 @@ export default function LoginPage() {
     } catch (err) {
       // Kredensial salah (401) atau form kosong (400) ditolak mock —
       // tampilkan pesan dan JANGAN redirect seolah berhasil.
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setError(String(err.response.data.message));
       } else if (err instanceof Error) {
         setError(err.message);
