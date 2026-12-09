@@ -325,3 +325,34 @@
   - `proxy.ts` adalah nama konvensi Next 16; bila repo suatu hari turun ke Next 15 atau naik ke versi yang menghapus `proxy`, file ini yang disesuaikan.
 - **PR Hari 11–14 — dependensi Hari 15:** cek live GitHub di run ini BERHASIL (MCP pulih): main masih di `ea17135`, PR open #8, #10–#15, #20 (semuanya redundan / Hermes, jangan di-merge); PR Hari 11–14 belum terbentuk. Retry push + PR rantai Hari 11 → 12 → 13 → 14 → 15 dicoba setelah kode Hari 15 selesai — hasilnya dicatat di laporan run `hari-15.md`.
 - **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 dan #20 (isinya sudah di main); (2) merge PR Hari 11, lalu Hari 12, Hari 13, Hari 14, lalu Hari 15, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.
+
+---
+
+## Hari 16 — Peran pengguna sederhana (3 Des 2026)
+
+- **Branch/PR:** `day-16-peran-pengguna` → `day-15-route-guard-middleware` (PR Hari 11–15 belum terbentuk — lihat catatan di bawah). Dikerjakan di atas branch Hari 15 (`21bd2e3`); PR hari sebelumnya belum di-merge karena belum terbentuk, sesuai aturan body. Default yang dipakai (sesuai kesepakatan pra-run 2 Des): akun user biasa `user@orbiz.com`, login apa pun yang bukan admin otomatis mendapat peran `user`, nama tampilan disamakan antar endpoint.
+- **Yang dikerjakan:**
+  - `app/lib/roles.ts` (baru): satu-satunya definisi peran — `UserRole = "admin" | "user"`, `canManage` (create/edit/delete, hanya admin), `canChangeInvoiceStatus` (admin dan user), `normalizeRole` (field `role` yang valid dipakai; sesi lama tanpa `role` diturunkan dari email — hanya `admin@orbiz.com` yang jadi admin), `resolveRoleFromToken`, `isStatusOnlyInvoiceUpdate` (body PUT invoice yang hanya berisi `status_invoice`/`status_spk`).
+  - `app/api/_auth.ts` (baru): penegakan peran di route mock — `getRoleFromRequest`, `getSessionUserFromRequest`, `denyUnlessManage` (tanpa token → 401, peran user → 403), `denyUnlessInvoiceWrite` (update status saja lolos untuk user; edit field lain hanya admin).
+  - `app/api/orbiz/login/route.ts`: akun demo kedua `user@orbiz.com` / `user123` (peran `user`, token sendiri); respons login kini menyertakan `role`. Token admin tetap `mock-token-orbiz-12345` supaya sesi dan test lama tidak berubah.
+  - `app/api/me/route.ts` dan `app/api/orbiz/me/route.ts`: user dikembalikan berdasarkan token (bukan lagi hardcode satu user) — `Admin Orbiz`/`admin` dan `User Orbiz`/`user`, bentuk respons `{ user }` yang sama di kedua endpoint. `/api/orbiz/me` yang sebelumnya tanpa cek token kini menolak token yang tidak dikenal dengan 401, sama seperti `/api/me`.
+  - `app/context/authContext.tsx`: tipe `User` mendapat field `role`; `setAuth` dan pembacaan sesi tersimpan menormalisasi peran lewat `normalizeRole` (sesi lama tetap jalan).
+  - `app/components/RequireAuth.tsx` + `app/lib/route-guard.ts`: halaman `create`/`edit` hanya untuk admin — `isWriteRoute`/`parentListPath` pindah ke `route-guard.ts` (murni, bisa diuji); user biasa yang membuka URL create/edit langsung diarahkan ke list induknya dan form tidak sempat ter-render. Berlaku untuk seluruh halaman create/edit di bawah kedua layout (10 halaman invoicing + 2 halaman auth-crud).
+  - UI: tombol create dan aksi edit/hapus disembunyikan untuk user di dashboard invoicing, list customers/parts/units/packages, keempat halaman view, dan daftar artikel auth-crud. Aksi ubah status invoice (tabel dashboard, tombol "Tandai Lunas" di invoice/view) tetap tampil untuk user.
+  - API tulis dijaga di 18 titik: POST koleksi + PUT/DELETE per-id untuk customer, part, unit, invoice, packages, dan article (`/api/article` = auth-crud). GET tetap terbuka untuk semua peran yang login. PUT invoice memakai aturan status-only.
+  - Halaman login menampilkan kedua akun demo beserta perannya.
+  - Test baru: `app/lib/__tests__/roles.test.ts` (10 test), `app/api/__tests__/role-guard.test.ts` (9 test), +3 test rute tulis di `route-guard.test.ts`.
+- **Verifikasi:**
+  - `npx tsc --noEmit`: bersih.
+  - `npm run lint`: exit 0 — **0 error, 0 warning**.
+  - `npm test`: **162/162 PASS** (18 file; 140 lama + 22 baru).
+  - `npm run build`: sukses, **69/69 halaman**.
+  - Smoke test server prod lokal (port 3116, 24 cek, semua sesuai harapan): login admin → token admin + `role: admin`; login user → token sendiri + `role: user`; login salah dan admin-dengan-password-user → 401; `/api/me` dan `/api/orbiz/me` mengembalikan user yang sama per token (nama + peran), tanpa token → 401; `POST /api/part` user → 403, tanpa token → 401, admin → 201 (id 6); `PUT`/`DELETE part/6` user → 403, admin → 200 lalu `GET` → 404; `GET /api/customer` dengan token user → 200; `PUT /api/invoice/1` status-only user → 200, status+harga user → 403, transisi mundur user → 400; `POST /api/article` user → 403, admin → 201 (id 4) lalu `DELETE` admin → 200; `/invoicing-service/parts` dengan cookie user → 200, tanpa cookie → 307. Data tes (part id 6, artikel id 4) dihapus lagi setelah pengujian. Server dimatikan setelah pengujian (port 3116 bebas).
+  - Prettier: hanya file yang disentuh Hari 16 yang diformat; tsc/lint/test diulang bersih setelah format.
+- **Catatan jujur:**
+  - Peran dikenali dari NILAI token mock (bukan validasi kriptografis) — sama seperti guard Hari 15, ini otorisasi mock, bukan keamanan sungguhan; peran yang dikelola backend dan token httpOnly tetap pekerjaan migrasi Laravel (di luar 30 hari).
+  - Sesi test-orbiz (`tokenOrbiz`) tidak ikut aturan peran — admin test-orbiz adalah sesi terpisah (Hari 15) dan tidak disentuh hari ini.
+  - Blokir route create/edit di client mengandalkan segmen path `create`/`edit` — halaman tulis baru di bawah kedua layout otomatis terlindungi, tetapi bila suatu hari ada halaman tulis yang segmennya bukan itu, guard ini tidak menangkapnya (penegakan API tetap menangkapnya dengan 401/403).
+  - Alur di browser sungguhan (login sebagai user → tombol hilang → buka URL edit → redirect) belum diuji klik-ketik; yang dibuktikan adalah rantai HTTP-nya (login → token → peran → 403/200) dan unit test logika peran/guard.
+- **PR Hari 11–15 — dependensi Hari 16:** cek live GitHub di run ini BERHASIL: main masih di `ea17135`, PR open #8, #10–#15, #20 (semuanya redundan / Hermes, jangan di-merge); PR Hari 11–15 belum terbentuk. Retry push + PR rantai Hari 11 → 12 → 13 → 14 → 15 → 16 dicoba setelah kode Hari 16 selesai — hasilnya dicatat di laporan run `hari-16.md`.
+- **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 dan #20 (isinya sudah di main); (2) merge PR Hari 11, lalu Hari 12, Hari 13, Hari 14, Hari 15, lalu Hari 16, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak; (4) setujui/tolak default Hari 16 — akun user biasa `user@orbiz.com` / `user123` dan aturan "bukan admin = user" (bisa diubah sebelum merge lewat PR).

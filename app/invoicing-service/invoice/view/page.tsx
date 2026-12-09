@@ -2,6 +2,8 @@
 
 import SubPageHeader from "@/app/components/SubPageHeader";
 import apiClient from "@/app/lib/api";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 import type { Invoice } from "@/app/lib/types";
 import { formatDateId, formatIDR, formatKm } from "@/app/lib/format";
 import { useSearchParams } from "next/navigation";
@@ -22,6 +24,9 @@ import StatusBadge from "../../_components/StatusBadge";
 import { nextInvoiceStatus } from "@/app/lib/invoice-status";
 
 const ViewInvoicePage = () => {
+  // Peran (Hari 16): tombol edit hanya untuk admin; tombol "Tandai Lunas"
+  // (ubah status) tetap tampil untuk user biasa.
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const hasValidId = Boolean(id);
@@ -57,7 +62,9 @@ const ViewInvoicePage = () => {
     let isMounted = true;
     const fetchData = async () => {
       try {
-        const response = await apiClient.get(`/invoice/${id}`, { timeout: 3500 });
+        const response = await apiClient.get(`/invoice/${id}`, {
+          timeout: 3500,
+        });
         if (!isMounted) return;
         if (!response.data?.data) {
           setError("Invoice tidak ditemukan.");
@@ -147,12 +154,14 @@ const ViewInvoicePage = () => {
           >
             <FiPrinter size={15} /> Cetak Invoice
           </button>
-          <Link
-            href={`/invoicing-service/invoice/edit?id=${invoice.id}`}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-          >
-            <FiEdit2 size={15} /> Edit Invoice
-          </Link>
+          {canManage(user?.role) && (
+            <Link
+              href={`/invoicing-service/invoice/edit?id=${invoice.id}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+            >
+              <FiEdit2 size={15} /> Edit Invoice
+            </Link>
+          )}
         </div>
       </div>
 
@@ -187,7 +196,9 @@ const ViewInvoicePage = () => {
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-zinc-500">Status Invoice</dt>
+            <dt className="text-xs font-medium text-zinc-500">
+              Status Invoice
+            </dt>
             <dd className="mt-1">
               <StatusBadge status={invoice.status_invoice} />
             </dd>
@@ -210,7 +221,8 @@ const ViewInvoicePage = () => {
       {invoice.units && (
         <div className="invoice-print-card p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 shadow-sm">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <FiTruck className="text-indigo-600 dark:text-indigo-400" /> Informasi Unit
+            <FiTruck className="text-indigo-600 dark:text-indigo-400" />{" "}
+            Informasi Unit
           </h2>
           <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
             <div>
@@ -221,15 +233,21 @@ const ViewInvoicePage = () => {
             </div>
             <div>
               <dt className="text-xs font-medium text-zinc-500">Tipe</dt>
-              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{invoice.units.tipe}</dd>
+              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+                {invoice.units.tipe}
+              </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-zinc-500">Driver</dt>
-              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{invoice.units.driver || "-"}</dd>
+              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+                {invoice.units.driver || "-"}
+              </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-zinc-500">Tahun</dt>
-              <dd className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300 mt-1">{invoice.units.tahun}</dd>
+              <dd className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300 mt-1">
+                {invoice.units.tahun}
+              </dd>
             </div>
           </dl>
         </div>
@@ -238,22 +256,29 @@ const ViewInvoicePage = () => {
       {invoice.units?.customers && (
         <div className="invoice-print-card p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 shadow-sm">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <FiBriefcase className="text-indigo-600 dark:text-indigo-400" /> Informasi Customer
+            <FiBriefcase className="text-indigo-600 dark:text-indigo-400" />{" "}
+            Informasi Customer
           </h2>
           <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
             <div>
-              <dt className="text-xs font-medium text-zinc-500">Nama Perusahaan</dt>
+              <dt className="text-xs font-medium text-zinc-500">
+                Nama Perusahaan
+              </dt>
               <dd className="font-semibold text-zinc-900 dark:text-white mt-1">
                 {invoice.units.customers.nama_perusahaan}
               </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-zinc-500">PIC</dt>
-              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{invoice.units.customers.pic}</dd>
+              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+                {invoice.units.customers.pic}
+              </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-zinc-500">Alamat</dt>
-              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{invoice.units.customers.alamat}</dd>
+              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+                {invoice.units.customers.alamat}
+              </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-zinc-500">Kontak</dt>
@@ -268,7 +293,8 @@ const ViewInvoicePage = () => {
       {invoice.parts && invoice.parts.length > 0 && (
         <div className="invoice-print-card p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 shadow-sm">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <FiPackage className="text-indigo-600 dark:text-indigo-400" /> Rincian Part
+            <FiPackage className="text-indigo-600 dark:text-indigo-400" />{" "}
+            Rincian Part
           </h2>
           <div className="space-y-2">
             {invoice.parts.map((part) => (
@@ -279,7 +305,10 @@ const ViewInvoicePage = () => {
                 <p className="font-semibold text-sm text-zinc-900 dark:text-white">
                   {part.name ?? `Part #${part.id_part}`}
                   {part.quantity ? (
-                    <span className="text-zinc-500 font-normal"> × {part.quantity}</span>
+                    <span className="text-zinc-500 font-normal">
+                      {" "}
+                      × {part.quantity}
+                    </span>
                   ) : null}
                 </p>
                 <p className="font-mono font-semibold tabular-nums text-sm text-zinc-900 dark:text-white">
@@ -294,7 +323,8 @@ const ViewInvoicePage = () => {
       {invoice.package_items && invoice.package_items.length > 0 && (
         <div className="invoice-print-card p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 shadow-sm">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <FiPackage className="text-indigo-600 dark:text-indigo-400" /> Rincian Paket
+            <FiPackage className="text-indigo-600 dark:text-indigo-400" />{" "}
+            Rincian Paket
           </h2>
           <div className="space-y-2">
             {invoice.package_items.map((item) => (
@@ -302,7 +332,9 @@ const ViewInvoicePage = () => {
                 key={item.id}
                 className="invoice-print-item flex items-center justify-between gap-4 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800"
               >
-                <p className="font-semibold text-sm text-zinc-900 dark:text-white">{item.sparepart}</p>
+                <p className="font-semibold text-sm text-zinc-900 dark:text-white">
+                  {item.sparepart}
+                </p>
                 <p className="font-mono font-semibold tabular-nums text-sm text-zinc-900 dark:text-white">
                   {formatIDR((item.harga_part || 0) + (item.harga_jasa || 0))}
                 </p>
@@ -319,7 +351,9 @@ const SuspenseInvoiceViewPage = () => (
   <Suspense
     fallback={
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <div className="p-16 text-center text-sm text-zinc-500">Memuat detail invoice...</div>
+        <div className="p-16 text-center text-sm text-zinc-500">
+          Memuat detail invoice...
+        </div>
       </main>
     }
   >

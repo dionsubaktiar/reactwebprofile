@@ -2,6 +2,8 @@
 
 import SubPageHeader from "@/app/components/SubPageHeader";
 import apiClient from "@/app/lib/api";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 import type { ApiResponse, Customer, Invoice, Unit } from "@/app/lib/types";
 import { formatDateId, formatIDR } from "@/app/lib/format";
 import StatusBadge from "../../_components/StatusBadge";
@@ -25,6 +27,8 @@ import {
 } from "react-icons/fi";
 
 function CustomerDetail() {
+  // Peran (Hari 16): tombol edit hanya untuk admin.
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const customerId = Number(id);
@@ -41,7 +45,9 @@ function CustomerDetail() {
     let isMounted = true;
     const fetchDetail = async () => {
       try {
-        const res = await apiClient.get(`/customer/${customerId}`, { timeout: 3500 });
+        const res = await apiClient.get(`/customer/${customerId}`, {
+          timeout: 3500,
+        });
         if (!isMounted) return;
         if (!res.data?.data) {
           setError("Pelanggan tidak ditemukan.");
@@ -51,17 +57,31 @@ function CustomerDetail() {
 
         // Unit & invoice milik customer ini (disaring client-side dari list).
         try {
-          const unitRes = await apiClient.get<ApiResponse<Unit>>("/unit?per_page=100", { timeout: 3500 });
+          const unitRes = await apiClient.get<ApiResponse<Unit>>(
+            "/unit?per_page=100",
+            { timeout: 3500 },
+          );
           if (isMounted) {
-            setUnits((unitRes.data?.data?.data ?? []).filter((u) => u.id_customer === customerId));
+            setUnits(
+              (unitRes.data?.data?.data ?? []).filter(
+                (u) => u.id_customer === customerId,
+              ),
+            );
           }
         } catch {
           if (isMounted) setUnits([]);
         }
         try {
-          const invRes = await apiClient.get<ApiResponse<Invoice>>("/invoice?per_page=100", { timeout: 3500 });
+          const invRes = await apiClient.get<ApiResponse<Invoice>>(
+            "/invoice?per_page=100",
+            { timeout: 3500 },
+          );
           if (isMounted) {
-            setInvoices((invRes.data?.data?.data ?? []).filter((inv) => inv.units?.id_customer === customerId));
+            setInvoices(
+              (invRes.data?.data?.data ?? []).filter(
+                (inv) => inv.units?.id_customer === customerId,
+              ),
+            );
           }
         } catch {
           if (isMounted) setInvoices([]);
@@ -115,7 +135,9 @@ function CustomerDetail() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         <div className="p-16 text-center text-sm text-zinc-500 flex flex-col items-center justify-center gap-2">
           <FiAlertCircle size={28} className="text-zinc-400" />
-          <p className="font-semibold text-zinc-700 dark:text-zinc-300">{effectiveError ?? "Pelanggan tidak ditemukan."}</p>
+          <p className="font-semibold text-zinc-700 dark:text-zinc-300">
+            {effectiveError ?? "Pelanggan tidak ditemukan."}
+          </p>
           <Link
             href="/invoicing-service/customers"
             className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
@@ -142,18 +164,22 @@ function CustomerDetail() {
             <span className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
               <FiBriefcase size={22} />
             </span>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{customer.nama_perusahaan}</h1>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+              {customer.nama_perusahaan}
+            </h1>
           </div>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
             Detail pelanggan, unit armada, dan invoice milik pelanggan ini.
           </p>
         </div>
-        <Link
-          href={`/invoicing-service/customers/edit?id=${customer.id}`}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-        >
-          <FiEdit2 size={15} /> Edit Data Pelanggan
-        </Link>
+        {canManage(user?.role) && (
+          <Link
+            href={`/invoicing-service/customers/edit?id=${customer.id}`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+          >
+            <FiEdit2 size={15} /> Edit Data Pelanggan
+          </Link>
+        )}
       </div>
 
       {/* Detail pelanggan */}
@@ -164,36 +190,50 @@ function CustomerDetail() {
             <dt className="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
               <FiBriefcase /> Nama Perusahaan
             </dt>
-            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">{customer.nama_perusahaan}</dd>
+            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">
+              {customer.nama_perusahaan}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
               <FiMapPin /> Alamat Operasional
             </dt>
-            <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{customer.alamat}</dd>
+            <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+              {customer.alamat}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
               <FiUser /> Person In Charge (PIC)
             </dt>
-            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">{customer.pic}</dd>
+            <dd className="font-semibold text-zinc-900 dark:text-white mt-1">
+              {customer.pic}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
               <FiPhone /> Kontak
             </dt>
-            <dd className="font-mono text-emerald-600 dark:text-emerald-400 mt-1">{customer.kontak}</dd>
+            <dd className="font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+              {customer.kontak}
+            </dd>
           </div>
           {customer.created_at ? (
             <div>
               <dt className="text-xs font-medium text-zinc-500">Dibuat</dt>
-              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{formatDateId(customer.created_at)}</dd>
+              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+                {formatDateId(customer.created_at)}
+              </dd>
             </div>
           ) : null}
           {customer.updated_at ? (
             <div>
-              <dt className="text-xs font-medium text-zinc-500">Terakhir Diperbarui</dt>
-              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">{formatDateId(customer.updated_at)}</dd>
+              <dt className="text-xs font-medium text-zinc-500">
+                Terakhir Diperbarui
+              </dt>
+              <dd className="text-zinc-700 dark:text-zinc-300 mt-1">
+                {formatDateId(customer.updated_at)}
+              </dd>
             </div>
           ) : null}
         </dl>
@@ -210,7 +250,9 @@ function CustomerDetail() {
         />
         <KpiCard
           label="Total Nilai"
-          value={<span className="font-mono">{formatIDR(summary.totalNilai)}</span>}
+          value={
+            <span className="font-mono">{formatIDR(summary.totalNilai)}</span>
+          }
           hint="Akumulasi seluruh invoice"
           icon={<FiDollarSign />}
           accent="emerald"
@@ -226,7 +268,9 @@ function CustomerDetail() {
         />
         <KpiCard
           label="Tunggakan"
-          value={<span className="font-mono">{formatIDR(summary.tunggakan)}</span>}
+          value={
+            <span className="font-mono">{formatIDR(summary.tunggakan)}</span>
+          }
           hint="Invoice masih Pending"
           icon={<FiClock />}
           accent="amber"
@@ -234,17 +278,22 @@ function CustomerDetail() {
         />
       </div>
       <p className="-mt-4 text-xs text-zinc-400">
-        Ringkasan dihitung dari invoice yang dimuat di halaman ini (maks. 100 invoice terbaru).
+        Ringkasan dihitung dari invoice yang dimuat di halaman ini (maks. 100
+        invoice terbaru).
       </p>
 
       {/* Unit milik customer */}
       <div className="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-2">
           <FiTruck className="text-indigo-600 dark:text-indigo-400" />
-          <h2 className="text-base font-semibold">Unit Armada ({units.length})</h2>
+          <h2 className="text-base font-semibold">
+            Unit Armada ({units.length})
+          </h2>
         </div>
         {units.length === 0 ? (
-          <p className="p-6 text-sm text-zinc-500">Belum ada unit yang terdaftar untuk pelanggan ini.</p>
+          <p className="p-6 text-sm text-zinc-500">
+            Belum ada unit yang terdaftar untuk pelanggan ini.
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
@@ -259,11 +308,22 @@ function CustomerDetail() {
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {units.map((unit) => (
-                  <tr key={unit.id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors">
-                    <td className="px-6 py-3 font-mono font-semibold text-zinc-900 dark:text-white">{unit.nopol}</td>
-                    <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300">{unit.tipe}</td>
-                    <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300">{unit.driver}</td>
-                    <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300 tabular-nums">{unit.tahun}</td>
+                  <tr
+                    key={unit.id}
+                    className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors"
+                  >
+                    <td className="px-6 py-3 font-mono font-semibold text-zinc-900 dark:text-white">
+                      {unit.nopol}
+                    </td>
+                    <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300">
+                      {unit.tipe}
+                    </td>
+                    <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300">
+                      {unit.driver}
+                    </td>
+                    <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300 tabular-nums">
+                      {unit.tahun}
+                    </td>
                     <td className="px-6 py-3 text-right">
                       <Link
                         href={`/invoicing-service/units/view?id=${unit.id}`}
@@ -284,10 +344,14 @@ function CustomerDetail() {
       <div className="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-2">
           <FiFileText className="text-indigo-600 dark:text-indigo-400" />
-          <h2 className="text-base font-semibold">Invoice ({invoices.length})</h2>
+          <h2 className="text-base font-semibold">
+            Invoice ({invoices.length})
+          </h2>
         </div>
         {invoices.length === 0 ? (
-          <p className="p-6 text-sm text-zinc-500">Belum ada invoice untuk pelanggan ini.</p>
+          <p className="p-6 text-sm text-zinc-500">
+            Belum ada invoice untuk pelanggan ini.
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
@@ -304,18 +368,25 @@ function CustomerDetail() {
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {invoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors">
+                  <tr
+                    key={inv.id}
+                    className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors"
+                  >
                     <td className="px-6 py-3 font-mono font-semibold text-zinc-900 dark:text-white">
                       {inv.kode_invoice ?? `#${inv.id}`}
                     </td>
                     <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300">
                       {inv.tanggal ? formatDateId(inv.tanggal) : "-"}
                     </td>
-                    <td className="px-6 py-3 font-mono text-zinc-700 dark:text-zinc-300">{inv.units?.nopol ?? "-"}</td>
+                    <td className="px-6 py-3 font-mono text-zinc-700 dark:text-zinc-300">
+                      {inv.units?.nopol ?? "-"}
+                    </td>
                     <td className="px-6 py-3">
                       <StatusBadge status={inv.status_invoice} />
                     </td>
-                    <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300">{inv.status_spk}</td>
+                    <td className="px-6 py-3 text-zinc-700 dark:text-zinc-300">
+                      {inv.status_spk}
+                    </td>
                     <td className="px-6 py-3 text-right font-mono font-semibold tabular-nums text-zinc-900 dark:text-white">
                       {formatIDR(inv.harga || 0)}
                     </td>
@@ -345,7 +416,9 @@ export default function CustomerViewPage() {
       <Suspense
         fallback={
           <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-            <div className="p-16 text-center text-sm text-zinc-500">Memuat detail pelanggan...</div>
+            <div className="p-16 text-center text-sm text-zinc-500">
+              Memuat detail pelanggan...
+            </div>
           </main>
         }
       >

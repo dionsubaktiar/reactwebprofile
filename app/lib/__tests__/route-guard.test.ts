@@ -4,9 +4,11 @@ import {
   guardDecision,
   isProtectedPath,
   isPublicAuthPath,
+  isWriteRoute,
   loginPathFor,
   ORBIZ_LOGIN_PATH,
   ORBIZ_TOKEN_KEY,
+  parentListPath,
   requiredTokenCookies,
 } from "@/app/lib/route-guard";
 import { clearCookieValue, setCookieValue } from "@/app/lib/api";
@@ -131,5 +133,41 @@ describe("api: cookie cermin token", () => {
     expect(document.cookie).toContain("x-test-cookie=a%20b%2Fc");
     clearCookieValue("x-test-cookie");
     expect(document.cookie).not.toContain("x-test-cookie");
+  });
+});
+
+describe("route-guard: rute tulis hanya admin (Hari 16)", () => {
+  it("segmen create/edit di posisi mana pun dikenali sebagai rute tulis", () => {
+    for (const path of [
+      "/invoicing-service/parts/create",
+      "/invoicing-service/parts/edit",
+      "/invoicing-service/invoice/create",
+      "/auth-crud/create",
+      "/auth-crud/edit",
+    ]) {
+      expect(isWriteRoute(path)).toBe(true);
+    }
+  });
+
+  it("halaman list/view/laporan bukan rute tulis", () => {
+    for (const path of [
+      "/invoicing-service",
+      "/invoicing-service/parts",
+      "/invoicing-service/parts/view",
+      "/invoicing-service/laporan",
+      "/auth-crud",
+    ]) {
+      expect(isWriteRoute(path)).toBe(false);
+    }
+  });
+
+  it("parentListPath mengembalikan list induk halaman tulis", () => {
+    expect(parentListPath("/invoicing-service/parts/create")).toBe(
+      "/invoicing-service/parts",
+    );
+    expect(parentListPath("/invoicing-service/invoice/edit")).toBe(
+      "/invoicing-service/invoice",
+    );
+    expect(parentListPath("/auth-crud/create")).toBe("/auth-crud");
   });
 });

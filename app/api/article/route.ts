@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessManage } from "../_auth";
 import { articlesStore } from "../_articlesStore";
 import { nextId } from "../_store";
 
@@ -7,6 +8,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  // Hanya admin yang boleh menulis (Hari 16).
+  const denied = denyUnlessManage(request);
+  if (denied) return denied;
   try {
     const body = await request.json();
     const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -34,8 +38,7 @@ export async function POST(request: NextRequest) {
           : "Admin Orbiz",
       created_at: new Date().toISOString().split("T")[0],
       status: (body?.status === "Draft" ? "Draft" : "Published") as
-        | "Published"
-        | "Draft",
+        "Published" | "Draft",
     };
 
     articlesStore.items.unshift(newArt);

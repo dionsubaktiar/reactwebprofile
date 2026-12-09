@@ -32,13 +32,45 @@ import SearchBar from "../_components/SearchBar";
 import DataTable from "../_components/DataTable";
 import PaginationControls from "../_components/Pagination";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 
 const FALLBACK_CUSTOMERS: Customer[] = [
-  { id: 1, nama_perusahaan: "PT Nusantara Prima Logistics", alamat: "Jl. Margomulyo Indah No. 45, Surabaya", pic: "Budi Santoso", kontak: "0812-3456-7890" },
-  { id: 2, nama_perusahaan: "CV Sentosa Jaya Abadi", alamat: "Kawasan Industri MM2100 Blok C-2, Cikarang", pic: "Agus Pratama", kontak: "0813-8899-1122" },
-  { id: 3, nama_perusahaan: "PT Samudera Trans Global", alamat: "Jl. Pelabuhan Tanjung Perak No. 12, Surabaya", pic: "Hendra Wijaya", kontak: "0817-6543-2109" },
-  { id: 4, nama_perusahaan: "PT Lintas Niaga Express", alamat: "Jl. Daan Mogot KM 19, Kalideres, Jakarta Barat", pic: "Siti Rahmawati", kontak: "0819-2233-4455" },
-  { id: 5, nama_perusahaan: "CV Berkah Muatan Sejahtera", alamat: "Jl. Raya Semarang-Demak KM 8, Semarang", pic: "Ahmad Fauzi", kontak: "0852-9988-7766" }
+  {
+    id: 1,
+    nama_perusahaan: "PT Nusantara Prima Logistics",
+    alamat: "Jl. Margomulyo Indah No. 45, Surabaya",
+    pic: "Budi Santoso",
+    kontak: "0812-3456-7890",
+  },
+  {
+    id: 2,
+    nama_perusahaan: "CV Sentosa Jaya Abadi",
+    alamat: "Kawasan Industri MM2100 Blok C-2, Cikarang",
+    pic: "Agus Pratama",
+    kontak: "0813-8899-1122",
+  },
+  {
+    id: 3,
+    nama_perusahaan: "PT Samudera Trans Global",
+    alamat: "Jl. Pelabuhan Tanjung Perak No. 12, Surabaya",
+    pic: "Hendra Wijaya",
+    kontak: "0817-6543-2109",
+  },
+  {
+    id: 4,
+    nama_perusahaan: "PT Lintas Niaga Express",
+    alamat: "Jl. Daan Mogot KM 19, Kalideres, Jakarta Barat",
+    pic: "Siti Rahmawati",
+    kontak: "0819-2233-4455",
+  },
+  {
+    id: 5,
+    nama_perusahaan: "CV Berkah Muatan Sejahtera",
+    alamat: "Jl. Raya Semarang-Demak KM 8, Semarang",
+    pic: "Ahmad Fauzi",
+    kontak: "0852-9988-7766",
+  },
 ];
 
 /** Kontak dianggap valid bila berisi sedikitnya 9 digit angka. */
@@ -61,12 +93,14 @@ function matchesCustomerSearch(c: Customer, searchQuery: string): boolean {
 }
 
 export default function CustomerPage() {
+  // Peran (Hari 16): user biasa tidak melihat tombol tambah/edit/hapus.
+  const { user } = useAuth();
   const [companies, setCompanies] = useState<Customer[]>(FALLBACK_CUSTOMERS);
   const [pagination, setPagination] = useState<Pagination | null>({
     current_page: 1,
     last_page: 1,
     prev_page_url: null,
-    next_page_url: null
+    next_page_url: null,
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -84,8 +118,14 @@ export default function CustomerPage() {
     const fetchCompanies = async (page = 1) => {
       setIsLoading(true);
       try {
-        const response = await apiClient.get(`/customer?page=${page}`, { timeout: 3500 });
-        if (isMounted && response.data?.data?.data && response.data.data.data.length > 0) {
+        const response = await apiClient.get(`/customer?page=${page}`, {
+          timeout: 3500,
+        });
+        if (
+          isMounted &&
+          response.data?.data?.data &&
+          response.data.data.data.length > 0
+        ) {
           setCompanies(response.data.data.data);
           setPagination(response.data.data);
           setDataSource("api");
@@ -119,7 +159,7 @@ export default function CustomerPage() {
     } catch {
       // Rollback: mitra tetap di list, tampilkan error yang terlihat.
       setDeleteError(
-        `Gagal menghapus ${deleteTarget.nama_perusahaan}. Data tidak dihapus, coba lagi.`
+        `Gagal menghapus ${deleteTarget.nama_perusahaan}. Data tidak dihapus, coba lagi.`,
       );
       setDeleteTarget(null);
     } finally {
@@ -157,9 +197,7 @@ export default function CustomerPage() {
         page += 1;
       } while (page <= lastPage);
 
-      const filtered = all.filter((c) =>
-        matchesCustomerSearch(c, searchQuery),
-      );
+      const filtered = all.filter((c) => matchesCustomerSearch(c, searchQuery));
       if (filtered.length === 0) {
         setExportError(
           "Tidak ada pelanggan yang cocok dengan pencarian saat ini — tidak ada yang diekspor.",
@@ -168,10 +206,7 @@ export default function CustomerPage() {
       }
       downloadCsv(
         csvFilename("customers"),
-        toCsv(
-          [...CUSTOMER_CSV_HEADERS],
-          filtered.map(customerToCsvRow),
-        ),
+        toCsv([...CUSTOMER_CSV_HEADERS], filtered.map(customerToCsvRow)),
       );
     } catch {
       setExportError(
@@ -188,10 +223,13 @@ export default function CustomerPage() {
 
   const stats = useMemo(() => {
     const totalCount = pagination?.total ?? companies.length;
-    const validKontakCount = companies.filter((c) => isValidKontak(c.kontak)).length;
-    const latest = companies.length > 0
-      ? companies.reduce((a, b) => (b.id > a.id ? b : a), companies[0])
-      : null;
+    const validKontakCount = companies.filter((c) =>
+      isValidKontak(c.kontak),
+    ).length;
+    const latest =
+      companies.length > 0
+        ? companies.reduce((a, b) => (b.id > a.id ? b : a), companies[0])
+        : null;
     return { totalCount, validKontakCount, latest };
   }, [companies, pagination]);
 
@@ -207,13 +245,19 @@ export default function CustomerPage() {
           accent="indigo"
           actions={
             <>
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${
-                dataSource === "api"
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
-              }`}>
-                <span className={`w-2 h-2 rounded-full ${dataSource === "api" ? "bg-emerald-500" : "bg-amber-400"}`}></span>
-                {dataSource === "api" ? "Live Serverless Backend" : "Standalone Client Mode"}
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${
+                  dataSource === "api"
+                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${dataSource === "api" ? "bg-emerald-500" : "bg-amber-400"}`}
+                ></span>
+                {dataSource === "api"
+                  ? "Live Serverless Backend"
+                  : "Standalone Client Mode"}
               </span>
               <Link
                 href="/invoicing-service"
@@ -221,12 +265,14 @@ export default function CustomerPage() {
               >
                 <FiArrowLeft /> Hub Invoicing
               </Link>
-              <Link
-                href="/invoicing-service/customers/create"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-              >
-                <FiPlus size={15} /> Tambah Mitra Baru
-              </Link>
+              {canManage(user?.role) && (
+                <Link
+                  href="/invoicing-service/customers/create"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+                >
+                  <FiPlus size={15} /> Tambah Mitra Baru
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={exportCsv}
@@ -250,7 +296,11 @@ export default function CustomerPage() {
           />
           <KpiCard
             label="Kontak PIC Valid"
-            value={<>{stats.validKontakCount} dari {companies.length}</>}
+            value={
+              <>
+                {stats.validKontakCount} dari {companies.length}
+              </>
+            }
             hint="Kontak operasional terhubung langsung"
             icon={<FiUser />}
             accent="sky"
@@ -259,11 +309,18 @@ export default function CustomerPage() {
           <KpiCard
             label="Mitra Terbaru"
             value={
-              <span className="truncate max-w-[220px]" title={stats.latest?.nama_perusahaan ?? ""}>
+              <span
+                className="truncate max-w-[220px]"
+                title={stats.latest?.nama_perusahaan ?? ""}
+              >
                 {stats.latest?.nama_perusahaan ?? "Belum ada data"}
               </span>
             }
-            hint={stats.latest ? `PIC: ${stats.latest.pic || "-"}` : "Belum ada mitra terdaftar"}
+            hint={
+              stats.latest
+                ? `PIC: ${stats.latest.pic || "-"}`
+                : "Belum ada mitra terdaftar"
+            }
             icon={<FiActivity />}
             accent="indigo"
             coloredValue
@@ -312,7 +369,10 @@ export default function CustomerPage() {
               onPrev={() => setCurrentPage((p) => Math.max(1, p - 1))}
               onNext={() => setCurrentPage((p) => p + 1)}
               summary={
-                <>Menampilkan {filteredCompanies.length} dari {stats.totalCount} entitas mitra</>
+                <>
+                  Menampilkan {filteredCompanies.length} dari {stats.totalCount}{" "}
+                  entitas mitra
+                </>
               }
             />
           }
@@ -329,7 +389,10 @@ export default function CustomerPage() {
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
               {filteredCompanies.map((company) => (
-                <tr key={company.id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors">
+                <tr
+                  key={company.id}
+                  className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors"
+                >
                   <td className="px-6 py-4 font-semibold text-zinc-900 dark:text-white">
                     <div className="flex items-center gap-2">
                       <FiBriefcase className="text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -364,22 +427,26 @@ export default function CustomerPage() {
                       >
                         <FiEye />
                       </Link>
-                      <Link
-                        href={`/invoicing-service/customers/edit?id=${company.id}`}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition"
-                        title="Edit Data Mitra"
-                        aria-label={`Edit ${company.nama_perusahaan}`}
-                      >
-                        <FiEdit2 />
-                      </Link>
-                      <button
-                        onClick={() => setDeleteTarget(company)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
-                        title="Hapus Mitra"
-                        aria-label={`Hapus ${company.nama_perusahaan}`}
-                      >
-                        <FiTrash2 />
-                      </button>
+                      {canManage(user?.role) && (
+                        <Link
+                          href={`/invoicing-service/customers/edit?id=${company.id}`}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition"
+                          title="Edit Data Mitra"
+                          aria-label={`Edit ${company.nama_perusahaan}`}
+                        >
+                          <FiEdit2 />
+                        </Link>
+                      )}
+                      {canManage(user?.role) && (
+                        <button
+                          onClick={() => setDeleteTarget(company)}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                          title="Hapus Mitra"
+                          aria-label={`Hapus ${company.nama_perusahaan}`}
+                        >
+                          <FiTrash2 />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

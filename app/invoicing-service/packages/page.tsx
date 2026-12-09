@@ -24,6 +24,8 @@ import DataTable from "../_components/DataTable";
 import PaginationControls from "../_components/Pagination";
 import RowActions from "../_components/RowActions";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 
 // Data contoh yang sama dengan mock `initialPackages` — dipakai hanya bila
 // API tidak terjangkau (pola yang sama dengan parts/units).
@@ -46,6 +48,8 @@ const FALLBACK_PACKAGES: Package[] = [
 ];
 
 const PackagesPage = () => {
+  // Peran (Hari 16): user biasa tidak melihat tombol tambah/edit/hapus.
+  const { user } = useAuth();
   // Seluruh katalog (bukan hanya halaman aktif) — lihat app/lib/list-filter.ts.
   const [packages, setPackages] = useState<Package[]>(FALLBACK_PACKAGES);
   const [currentPage, setCurrentPage] = useState(1);
@@ -193,12 +197,14 @@ const PackagesPage = () => {
               >
                 <FiArrowLeft /> Hub Invoicing
               </Link>
-              <Link
-                href="/invoicing-service/packages/create"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-              >
-                <FiPlus size={15} /> Tambah Paket
-              </Link>
+              {canManage(user?.role) && (
+                <Link
+                  href="/invoicing-service/packages/create"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+                >
+                  <FiPlus size={15} /> Tambah Paket
+                </Link>
+              )}
             </>
           }
         />
@@ -330,22 +336,26 @@ const PackagesPage = () => {
                           : `${usage} invoice`}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-xs relative">
-                      <RowActions
-                        label={`Aksi untuk paket ${pkg.kode_packages ?? pkg.id}`}
-                        items={[
-                          {
-                            label: "Edit",
-                            icon: <FiEdit2 size={13} />,
-                            href: `/invoicing-service/packages/edit?id=${pkg.id}`,
-                          },
-                          {
-                            label: "Hapus",
-                            icon: <FiTrash2 size={13} />,
-                            danger: true,
-                            onClick: () => setDeleteTarget(pkg),
-                          },
-                        ]}
-                      />
+                      {/* Semua aksi baris paket adalah tulis (Hari 16):
+                          user biasa tidak mendapat menu aksi sama sekali. */}
+                      {canManage(user?.role) && (
+                        <RowActions
+                          label={`Aksi untuk paket ${pkg.kode_packages ?? pkg.id}`}
+                          items={[
+                            {
+                              label: "Edit",
+                              icon: <FiEdit2 size={13} />,
+                              href: `/invoicing-service/packages/edit?id=${pkg.id}`,
+                            },
+                            {
+                              label: "Hapus",
+                              icon: <FiTrash2 size={13} />,
+                              danger: true,
+                              onClick: () => setDeleteTarget(pkg),
+                            },
+                          ]}
+                        />
+                      )}
                     </td>
                   </tr>
                 );

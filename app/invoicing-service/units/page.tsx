@@ -35,6 +35,8 @@ import DataTable from "../_components/DataTable";
 import PaginationControls from "../_components/Pagination";
 import RowActions from "../_components/RowActions";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
 
 const FALLBACK_UNITS: Unit[] = [
   {
@@ -111,6 +113,8 @@ const selectClassName =
   "px-3 py-2 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500";
 
 const UnitsPage = () => {
+  // Peran (Hari 16): user biasa tidak melihat tombol tambah/edit/hapus.
+  const { user } = useAuth();
   // Seluruh armada (bukan hanya halaman aktif) — lihat app/lib/list-filter.ts.
   const [units, setUnits] = useState<Unit[]>(FALLBACK_UNITS);
   const [currentPage, setCurrentPage] = useState(1);
@@ -251,12 +255,14 @@ const UnitsPage = () => {
               >
                 Suku Cadang
               </Link>
-              <Link
-                href="/invoicing-service/units/create"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
-              >
-                <FiPlus size={15} /> Daftarkan Unit Baru
-              </Link>
+              {canManage(user?.role) && (
+                <Link
+                  href="/invoicing-service/units/create"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+                >
+                  <FiPlus size={15} /> Daftarkan Unit Baru
+                </Link>
+              )}
             </>
           }
         />
@@ -450,17 +456,22 @@ const UnitsPage = () => {
                           icon: <FiEye size={13} />,
                           href: `/invoicing-service/units/view?id=${unit.id}`,
                         },
-                        {
-                          label: "Edit",
-                          icon: <FiEdit2 size={13} />,
-                          href: `/invoicing-service/units/edit?id=${unit.id}`,
-                        },
-                        {
-                          label: "Hapus",
-                          icon: <FiTrash2 size={13} />,
-                          danger: true,
-                          onClick: () => setDeleteTarget(unit),
-                        },
+                        // Edit/hapus hanya admin (Hari 16).
+                        ...(canManage(user?.role)
+                          ? [
+                              {
+                                label: "Edit",
+                                icon: <FiEdit2 size={13} />,
+                                href: `/invoicing-service/units/edit?id=${unit.id}`,
+                              },
+                              {
+                                label: "Hapus",
+                                icon: <FiTrash2 size={13} />,
+                                danger: true,
+                                onClick: () => setDeleteTarget(unit),
+                              },
+                            ]
+                          : []),
                       ]}
                     />
                   </td>

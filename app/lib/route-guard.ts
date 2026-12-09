@@ -139,3 +139,27 @@ export function guardDecision(
   });
   return hasToken ? null : loginPathFor(pathname);
 }
+
+// --- Rute tulis: hanya admin (Hari 16) ---
+
+/**
+ * Segmen route tulis di bawah layout yang memakai guard ini. Satu sumber
+ * supaya penambahan halaman create/edit baru otomatis ikut terlindungi —
+ * tidak perlu membungkus tiap halaman satu per satu.
+ */
+export const WRITE_SEGMENTS = ["create", "edit"] as const;
+
+/** Benar bila pathname adalah halaman create/edit (mis. `.../parts/edit`). */
+export function isWriteRoute(pathname: string): boolean {
+  const segments = pathname.split("/").filter(Boolean);
+  return segments.some((segment) =>
+    (WRITE_SEGMENTS as readonly string[]).includes(segment),
+  );
+}
+
+/** List induk dari halaman tulis — tujuan redirect bila peran ditolak. */
+export function parentListPath(pathname: string): string {
+  const segments = pathname.split("/").filter(Boolean);
+  const list = segments.slice(0, -1).join("/");
+  return list ? `/${list}` : "/";
+}

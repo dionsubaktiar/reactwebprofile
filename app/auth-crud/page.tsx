@@ -1,12 +1,20 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import ConfirmDialog from "@/app/components/ConfirmDialog";
-import apiClient from '@/app/lib/api';
-import { useAuth } from '@/app/context/authContext';
-import { FiPlus, FiEdit2, FiTrash2, FiSearch, FiFileText, FiLogOut } from "react-icons/fi";
+import apiClient from "@/app/lib/api";
+import { useAuth } from "@/app/context/authContext";
+import { canManage } from "@/app/lib/roles";
+import {
+  FiPlus,
+  FiEdit2,
+  FiTrash2,
+  FiSearch,
+  FiFileText,
+  FiLogOut,
+} from "react-icons/fi";
 
 interface Article {
   id: number;
@@ -16,13 +24,13 @@ interface Article {
   author: string;
   created_at?: string;
   date?: string;
-  status: 'Published' | 'Draft';
+  status: "Published" | "Draft";
 }
 
 export default function AuthCrudPage() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [articles, setArticles] = useState<Article[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -36,15 +44,17 @@ export default function AuthCrudPage() {
       setIsLoading(true);
       setLoadError(null);
       try {
-        const response = await apiClient.get('/article');
+        const response = await apiClient.get("/article");
         const list = response.data?.data;
         if (!Array.isArray(list)) {
-          throw new Error('Format respons artikel tidak valid.');
+          throw new Error("Format respons artikel tidak valid.");
         }
         if (isMounted) setArticles(list);
       } catch {
         if (isMounted) {
-          setLoadError('Gagal memuat daftar artikel. Periksa koneksi lalu coba lagi.');
+          setLoadError(
+            "Gagal memuat daftar artikel. Periksa koneksi lalu coba lagi.",
+          );
         }
       } finally {
         if (isMounted) setIsLoading(false);
@@ -70,21 +80,27 @@ export default function AuthCrudPage() {
       setArticles((prev) => prev.filter((a) => a.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch {
-      setDeleteError(`Gagal menghapus artikel "${deleteTarget.title}". Data tidak dihapus.`);
+      setDeleteError(
+        `Gagal menghapus artikel "${deleteTarget.title}". Data tidak dihapus.`,
+      );
       setDeleteTarget(null);
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const filtered = articles.filter((a) =>
-    a.title.toLowerCase().includes(search.toLowerCase()) ||
-    a.author.toLowerCase().includes(search.toLowerCase())
+  const filtered = articles.filter(
+    (a) =>
+      a.title.toLowerCase().includes(search.toLowerCase()) ||
+      a.author.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950">
-      <SubPageHeader title="Modul Artikel CRUD" subtitle="Manajemen publikasi artikel, otorisasi, dan draft konten" />
+      <SubPageHeader
+        title="Modul Artikel CRUD"
+        subtitle="Manajemen publikasi artikel, otorisasi, dan draft konten"
+      />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -108,13 +124,16 @@ export default function AuthCrudPage() {
               <FiLogOut className="h-4 w-4" />
               <span>Keluar</span>
             </button>
-            <Link
-              href="/auth-crud/create"
-              className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700"
-            >
-              <FiPlus className="h-4 w-4" />
-              <span>Tulis Artikel</span>
-            </Link>
+            {/* Tulis artikel hanya admin (Hari 16). */}
+            {canManage(user?.role) && (
+              <Link
+                href="/auth-crud/create"
+                className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700"
+              >
+                <FiPlus className="h-4 w-4" />
+                <span>Tulis Artikel</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -148,7 +167,9 @@ export default function AuthCrudPage() {
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-16">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
-              <p className="mt-3 text-xs text-slate-500 dark:text-zinc-400">Memuat artikel...</p>
+              <p className="mt-3 text-xs text-slate-500 dark:text-zinc-400">
+                Memuat artikel...
+              </p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="p-12 text-center text-xs text-slate-500 dark:text-zinc-400">
@@ -159,7 +180,9 @@ export default function AuthCrudPage() {
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50/80 text-slate-500 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-zinc-400">
                   <tr>
-                    <th className="px-5 py-3 font-semibold">Judul &amp; Ringkasan</th>
+                    <th className="px-5 py-3 font-semibold">
+                      Judul &amp; Ringkasan
+                    </th>
                     <th className="px-5 py-3 font-semibold">Penulis</th>
                     <th className="px-5 py-3 font-semibold">Tanggal</th>
                     <th className="px-5 py-3 font-semibold">Status</th>
@@ -168,16 +191,21 @@ export default function AuthCrudPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
                   {filtered.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/60 dark:hover:bg-zinc-800/30">
+                    <tr
+                      key={item.id}
+                      className="hover:bg-slate-50/60 dark:hover:bg-zinc-800/30"
+                    >
                       <td className="max-w-xs px-5 py-3.5 sm:max-w-md">
                         <div className="flex items-start gap-3">
                           <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
                             <FiFileText className="h-5 w-5" />
                           </div>
                           <div>
-                            <p className="font-bold text-slate-900 dark:text-white">{item.title}</p>
+                            <p className="font-bold text-slate-900 dark:text-white">
+                              {item.title}
+                            </p>
                             <p className="mt-0.5 text-xs text-slate-500 line-clamp-1 dark:text-zinc-400">
-                              {item.excerpt ?? item.article ?? ''}
+                              {item.excerpt ?? item.article ?? ""}
                             </p>
                           </div>
                         </div>
@@ -186,37 +214,40 @@ export default function AuthCrudPage() {
                         {item.author}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-slate-500 dark:text-zinc-400">
-                        {item.created_at ?? item.date ?? '-'}
+                        {item.created_at ?? item.date ?? "-"}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5">
                         <span
                           className={`rounded-md px-2 py-0.5 text-xs font-bold ${
-                            item.status === 'Published'
-                              ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-                              : 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
+                            item.status === "Published"
+                              ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
+                              : "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
                           }`}
                         >
                           {item.status}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <Link
-                            href={`/auth-crud/edit?id=${item.id}`}
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-indigo-400"
-                            title="Edit"
-                          >
-                            <FiEdit2 className="h-4 w-4" />
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(item.id)}
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                            title="Hapus"
-                          >
-                            <FiTrash2 className="h-4 w-4" />
-                          </button>
-                        </div>
+                        {/* Edit/hapus artikel hanya admin (Hari 16). */}
+                        {canManage(user?.role) && (
+                          <div className="inline-flex items-center gap-1">
+                            <Link
+                              href={`/auth-crud/edit?id=${item.id}`}
+                              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-indigo-400"
+                              title="Edit"
+                            >
+                              <FiEdit2 className="h-4 w-4" />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(item.id)}
+                              className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                              title="Hapus"
+                            >
+                              <FiTrash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}

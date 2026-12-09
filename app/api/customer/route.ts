@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessManage } from "../_auth";
 import { customersStore, logActivity, nextId, paginate } from "../_store";
 import { validateCustomer } from "../_validate";
 import { activitySummary } from "@/app/lib/activity";
@@ -16,6 +17,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  // Hanya admin yang boleh menulis (Hari 16).
+  const denied = denyUnlessManage(request);
+  if (denied) return denied;
   try {
     const body = await request.json();
     const error = validateCustomer(body);
