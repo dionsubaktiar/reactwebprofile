@@ -2,16 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import apiClient, {
-  isAxiosError,
-  ORBIZ_TOKEN_KEY,
-  setCookieValue,
-} from "@/app/lib/api";
+import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
+import { useAuth } from "@/app/context/authContext";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { FiLock, FiMail } from "react-icons/fi";
 import { FiAlertCircle } from "react-icons/fi";
 
 const LoginPageOrbiz = () => {
+  const { setAuth } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +22,10 @@ const LoginPageOrbiz = () => {
     setError(null);
 
     try {
+      // Alur Sanctum: ambil cookie CSRF dulu, baru POST login — sama
+      // seperti login auth-crud (sebelum Hari 21 halaman ini melewatkan
+      // langkah ini).
+      await fetchCsrfCookie();
       const response = await apiClient.post("/orbiz/login", {
         email,
         password,
@@ -32,11 +34,11 @@ const LoginPageOrbiz = () => {
       if (!token || !user) {
         throw new Error("Respons login tidak lengkap.");
       }
-      localStorage.setItem("tokenOrbiz", String(token));
-      localStorage.setItem("userOrbiz", user.name || user.email || email);
-      // Cookie cermin supaya middleware bisa menjaga /test-orbiz/admin
-      // (nilai sama dengan localStorage; lihat app/lib/route-guard.ts).
-      setCookieValue(ORBIZ_TOKEN_KEY, String(token));
+      // Satu sesi untuk semua sandbox (Hari 21): tulis lewat authContext
+      // — key yang sama dengan login auth-crud (`access_token` +
+      // `authUser`) beserta cookie cerminnya, supaya token ini dikenali
+      // juga di /invoicing-service dan /auth-crud, dan sebaliknya.
+      setAuth(user, token);
       router.push("/test-orbiz/admin");
     } catch (err) {
       if (isAxiosError(err) && err.response?.data?.message) {
