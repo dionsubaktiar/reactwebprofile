@@ -36,9 +36,11 @@ Halaman (client component, "use client")
   (ditegakkan Hari 18).
 - `apiClient` menyuntikkan `Authorization: Bearer <token>` dari
   `localStorage` (key `access_token`) ke setiap request.
-- List memakai hook `usePaginatedList` (pola Hari 1–2): timeout,
-  `isMounted`, fallback; halaman memuat seluruh data lalu memfilter +
+- List memakai pola fetch inline (Hari 1–2): timeout, `isMounted`,
+  fallback; halaman memuat seluruh data lalu memfilter +
   memaginasi di client untuk list kecil (parts, units, packages).
+  Catatan: hook `usePaginatedList` yang disebut roadmap tidak pernah
+  dibuat — pola yang benar-benar dipakai adalah fetch inline ini.
 - Tipe entitas tinggal di satu tempat: `app/lib/types.ts` (Hari 1, 14).
   Jangan mendefinisikan ulang `Customer`/`Unit`/`Part`/`Invoice`/
   `Pinjaman`/… di file halaman.
@@ -173,7 +175,7 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
 - Satu PR kecil per hari; build + typecheck + lint + test harus hijau
   sebelum PR dibuat (Hari 7).
 - Tidak ada React Query / SWR / Zod dalam 30 hari ini — pengambilan data
-  tetap `apiClient` + hook `usePaginatedList` (keputusan roadmap).
+  tetap `apiClient` + fetch inline pola Hari 1–2 (keputusan roadmap).
 - Tidak ada deploy produksi / pipeline release dalam 30 hari ini.
 
 ## Yang sengaja belum diputuskan
