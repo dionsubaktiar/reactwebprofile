@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
-import apiClient, { ORBIZ_TOKEN_KEY, setCookieValue } from "@/app/lib/api";
+import apiClient, {
+  isAxiosError,
+  ORBIZ_TOKEN_KEY,
+  setCookieValue,
+} from "@/app/lib/api";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { FiLock, FiMail } from "react-icons/fi";
 import { FiAlertCircle } from "react-icons/fi";
@@ -36,7 +39,7 @@ const LoginPageOrbiz = () => {
       setCookieValue(ORBIZ_TOKEN_KEY, String(token));
       router.push("/test-orbiz/admin");
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setError(String(err.response.data.message));
       } else if (err instanceof Error) {
         setError(err.message);

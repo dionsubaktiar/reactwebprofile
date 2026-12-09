@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import { Dialog, Transition } from "@headlessui/react";
 import { Fragment } from "react";
 import { FiEdit2, FiTrash2, FiUser, FiMail, FiX } from "react-icons/fi";
-import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { isAxiosError } from "@/app/lib/api";
 
 interface UserProfileProps {
   id: string;
@@ -50,7 +49,7 @@ const ProfileCard = ({ name, email, bio, image, id }: UserProfileProps) => {
         setIsOpen(false);
       }, 700);
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setErrorMsg(String(err.response.data.message));
       } else {
         setErrorMsg("Gagal memperbarui profil. Periksa koneksi lalu coba lagi.");
