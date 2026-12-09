@@ -209,3 +209,32 @@
   - Mock store tetap in-memory; paket yang dibuat hilang saat server restart.
 - **PR Hari 9 (#18) dan PR Hari 10 — dependensi Hari 11:** PR #18 (`day-9-export-csv` → `main`) masih open saat run ini (cek live 28 Nov 09.00 WIB), dan PR Hari 10 belum terbentuk (create_branch gagal 3× pada 27 Nov). Karena itu PR Hari 11 dibuat bertumpuk ke `day-10-filter-parts-units`, bukan ke `main`. Urutan merge: #18 dulu, baru PR Hari 10, baru PR Hari 11. Retry push + PR Hari 10 dicoba lagi di run ini sebelum PR Hari 11.
 - **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 (dan putuskan nasib PR unslop #17); (2) merge PR #18 lalu PR Hari 10 dan PR Hari 11, atau beri tahu bila urutannya mau diubah; (3) tambah `.github/workflows/ci.yml` ke `main` lewat web UI (integrasi GitHub tidak bisa push file workflow); (4) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.
+
+---
+
+## Hari 12 — Halaman view untuk parts (29 Nov 2026)
+
+- **Branch/PR:** `day-12-view-parts` → `day-11-manajemen-paket` (PR Hari 9 #18 dan PR Hari 10 #20 masih open; PR Hari 11 belum terbentuk — lihat catatan di bawah). Dikerjakan di atas branch Hari 11 (commit `7022159`) karena isi Hari 9–11 belum di-merge ke mana pun.
+- **Yang dikerjakan:**
+  - Halaman `app/invoicing-service/parts/view/page.tsx` (baru): mengikuti pola `units/view` (Hari 4) dan `customers/view` (Hari 3) — tombol Kembali + Edit, loading spinner, error state dengan tombol kembali (bukan "Loading..." selamanya), dan `Suspense` seperti halaman view lain.
+  - Detail part: part number/SKU (fallback `SKU-<id>` bila `part_number` null — sama seperti list), nama, merk, tipe kendaraan, harga komponen, biaya jasa, total biaya (formatIDR).
+  - Daftar invoice yang memakai part ini: diambil dari `parts[]` mock `Invoice` (Hari 2), difilter client-side dari `/invoice?per_page=100`. Kolom: invoice, tanggal, unit (`units?.nopol` dengan guard), qty, status invoice (`StatusBadge` — union `InvoiceStatus`, bukan string bebas), status SPK, nilai baris, tautan Lihat ke `invoice/view`.
+  - Ringkasan pemakaian (KpiCard, dihitung dari data): jumlah invoice memakai, total kuantitas terpakai, total nilai baris part.
+  - `app/lib/part-view.ts` (baru): `invoicesUsingPart` + `summarizePartUsage` — logika murni yang bisa diuji. Menangani `parts` null/undefined di invoice lama dan baris tanpa `quantity`/`total_price` (dihitung 0, bukan NaN).
+  - `app/lib/__tests__/part-view.test.ts` (baru): 8 test — pencocokan id_part, invoice tanpa parts, part ganda dalam satu invoice dihitung sekali, ringkasan kosong, baris tanpa quantity/total_price.
+  - Aksi "Lihat" ditambah di menu kebab `RowActions` list parts (`parts/page.tsx`), supaya halaman view bisa dijangkau dari list tanpa mengetik URL.
+- **Verifikasi:**
+  - `npx tsc --noEmit`: bersih.
+  - `npm run lint`: exit 0 — **0 error, 0 warning**.
+  - `npm test`: **113/113 PASS** (12 file; 105 lama + 8 baru part-view).
+  - `npm run build`: sukses, **68/68 halaman** (67 lama + 1 baru `/invoicing-service/parts/view`).
+  - Smoke test server prod lokal (port 3112): halaman `/invoicing-service/parts/view?id=1` → 200, `/invoicing-service/parts` → 200; `GET /api/part/1` → 200 (Filter Oli Mesin Diesel HD), `GET /api/part/999` → 404, `GET /api/part/abc` → 404. Server dimatikan setelah pengujian (port 3112 bebas).
+  - Prettier: hanya file yang disentuh Hari 12 yang diformat.
+- **Catatan jujur:**
+  - Tipe `Part` tidak punya field status — jadi tidak ada "status string bebas" yang perlu diperbaiki di part itu sendiri. Status yang ditampilkan di halaman ini (invoice/SPK) memakai union type lewat `StatusBadge`, sesuai maksud roadmap.
+  - Bug "Invalid Date" yang disebut roadmap ada di `units/view` (tanggal jatuh tempo yang bisa kosong); `Part` tidak punya field tanggal, dan tanggal invoice di tabel dijaga dengan `invoice.tanggal ? formatDateId(...) : "-"` seperti `customers/view`.
+  - Daftar invoice dibatasi 100 invoice terbaru (satu halaman `/invoice?per_page=100`, sama seperti `customers/view`); bila invoice melewati 100, pemakaian di invoice lama tidak tampil. Perlu loop semua halaman seperti `parts/page.tsx` bila katalog invoice membesar.
+  - Halaman view belum bisa diverifikasi klik-ketik di browser sungguhan — sama seperti halaman invoicing lain yang tertutup `RequireAuth`; logika filter/ringkasan dibuktikan unit test dan API dibuktikan smoke test curl.
+  - Mock store tetap in-memory; invoice yang memakai part hilang saat server restart.
+- **PR Hari 11 — dependensi Hari 12:** retry push + PR Hari 11 di run ini GAGAL lagi — `create_branch day-11-manajemen-paket` gagal 3× ("service restarted", tanpa efek; branch tetap 404, auth GitHub tetap connected). Total 6× gagal sejak 28 Nov. Karena itu PR Hari 12 belum bisa dibuat (branch tujuannya belum ada); rencananya bertumpuk ke `day-11-manajemen-paket` begitu branch itu terbentuk. Urutan merge: #18 dulu, baru #20, baru PR Hari 11, baru PR Hari 12.
+- **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 (dan putuskan nasib PR unslop #17); (2) merge PR #18 lalu #20 lalu PR Hari 11 dan PR Hari 12, atau beri tahu bila urutannya mau diubah; (3) tambah `.github/workflows/ci.yml` ke `main` lewat web UI (integrasi GitHub tidak bisa push file workflow); (4) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.

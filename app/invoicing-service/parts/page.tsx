@@ -26,6 +26,7 @@ import {
   FiPackage,
   FiArrowLeft,
   FiEdit2,
+  FiEye,
   FiTrash2,
   FiActivity,
   FiRotateCcw,
@@ -467,6 +468,11 @@ const PartsPage = () => {
                     <RowActions
                       label={`Aksi untuk part ${part.nama_barang}`}
                       items={[
+                        {
+                          label: "Lihat",
+                          icon: <FiEye size={13} />,
+                          href: `/invoicing-service/parts/view?id=${part.id}`,
+                        },
                         {
                           label: "Edit",
                           icon: <FiEdit2 size={13} />,
