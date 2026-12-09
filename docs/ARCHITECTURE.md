@@ -157,6 +157,40 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
 - [ ] Tidak mengandalkan perilaku mock di atas.
 - [ ] Bila mengubah kontrak respons/bentuk data/perilaku login:
       perbarui `docs/openapi.yaml` dan bagian ini DI PR YANG SAMA.
+- [ ] Bila halaman tidak butuh interaktivitas, jadikan Server
+      Component (tanpa `"use client"`) dan beri `metadata` sendiri;
+      lihat bagian "Server Components vs Client Components" di bawah.
+
+## Server Components vs Client Components (Hari 22)
+
+- Pola yang dipakai: halaman sebagai Server Component, dengan
+  client islands hanya untuk bagian yang interaktif. `app/page.tsx`
+  dan `app/resume/page.tsx` adalah Server Components; seksi
+  portfolio statis (`AboutSection`, `ExperienceSection`,
+  `ProjectsSection`, `ClientsSection`, `ActivityLogSection`) dan
+  `CardResume` juga server. Komponen bersama invoicing yang murni
+  tampilan (`DataTable`, `FormField`, `KpiCard`, `PageHeader`,
+  `StatusBadge`) juga server.
+- Tetap client karena interaktif: `SkillsSection` (tab),
+  `EnhancedHero`, `Navbar` (menu mobile + tema), `MiniPlayground`,
+  `SubPageHeader` (tombol kembali + toggle tema), `ProfileCard`
+  (dialog edit/hapus), dan komponen invoicing interaktif
+  (`Pagination`, `RowActions`, `SearchBar`).
+- Halaman view invoicing (`units/view`, `parts/view`,
+  `customers/view`) SENGAJA tetap client: mereka mengambil data
+  lewat `apiClient` + `useSearchParams`. Memindahnya ke Server
+  Component berarti membaca mock store in-memory langsung dari
+  server — halaman itu lalu hanya benar di mode mock dan patah di
+  mode Laravel. Konversi view (dan list/form) adalah proyek
+  terpisah, bukan Hari 22.
+- `metadata` per halaman baru hanya ada untuk `/` dan `/resume`
+  (Hari 22); halaman lain masih mewarisi metadata layout
+  (`"Dion Subaktiar — Software Engineer"`).
+- Batas ini dikunci test `app/lib/__tests__/server-components.test.ts`
+  (Hari 22). Koreksi terhadap roadmap: `HeroSection.tsx` yang disebut
+  roadmap tidak ada di repo, dan jumlah `"use client"` di `app/`
+  adalah 50 dari 73 file `.tsx` — sebagian besar halaman
+  list/form yang interaksinya padat.
 
 ## Auth & route guard (ringkas)
 

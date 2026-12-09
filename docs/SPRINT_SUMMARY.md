@@ -484,3 +484,31 @@
   - Temuan kecil di luar scope hari ini (tidak diperbaiki): `docs/openapi.yaml` masih menyebut `/auth/{provider}/redirect` di daftar endpoint yang tidak didokumentasikan, padahal route itu sudah dihapus Hari 20.
 - **PR Hari 12–20 — dependensi Hari 21:** cek live GitHub di run ini: main masih di `a95b816` (PR #21 Hari 11 sudah di-merge); PR open hanya #8 (Hermes). PR Hari 12–20 belum terbentuk. Retry push + PR rantai Hari 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19 → 20 → 21 dicoba setelah kode Hari 21 selesai — hasilnya dicatat di laporan run `hari-21.md`.
 - **Keputusan Dion yang masih ditunggu:** (1) tutup PR #8 (Hermes, isinya sudah tidak relevan — main sudah jauh di depan); (2) merge rantai Hari 12–21 begitu terbentuk, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak; (4) setujui/tolak default Hari 16 — akun user biasa `user@orbiz.com` / `user123` dan aturan "bukan admin = user" (bisa diubah sebelum merge lewat PR); (5) putuskan kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2 — sebelum atau selama migrasi Laravel; (6) tambah langkah grep penegak Hari 18 ke `.github/workflows/ci.yml` lewat browser (file workflow tidak bisa di-push lewat integrasi).
+
+---
+
+## Hari 22 — Performa: Server Components di halaman yang cocok (9 Des 2026)
+
+- **Branch/PR:** `day-22-server-components-metadata` → `day-21-auth-crud-orbiz` (PR Hari 12–21 belum terbentuk — lihat catatan di bawah). Dikerjakan di atas branch Hari 21 (`bbbc01b`); PR hari sebelumnya belum di-merge karena belum terbentuk, sesuai aturan body.
+- **Yang dikerjakan:**
+  - Koreksi cakupan vs roadmap (diverifikasi lewat grep/baca file, bukan asumsi): `app/components/HeroSection.tsx` yang disebut roadmap TIDAK ADA di repo — tidak ada yang bisa dipindah dari sana. `app/page.tsx` dan `app/resume/page.tsx` SUDAH Server Components (tanpa direktif `"use client"`), begitu pula seksi portfolio (`AboutSection`, `ExperienceSection`, `ProjectsSection`, `ClientsSection`, `ActivityLogSection`), `CardResume`, dan komponen bersama invoicing yang murni tampilan (`DataTable`, `FormField`, `KpiCard`, `PageHeader`, `StatusBadge`). Homepage sudah memakai pola server shell + client islands sebelum Hari 22.
+  - Yang benar-benar dikerjakan hari ini:
+    1. **`metadata` per halaman** — `app/page.tsx` (`"Dion Subaktiar — Software Engineer"`) dan `app/resume/page.tsx` (`"Sandbox Directory — Dion Subaktiar"`, sebelumnya keduanya mewarisi metadata layout sehingga `/resume` tampil dengan judul portfolio).
+    2. **Test pengunci batas** — `app/lib/__tests__/server-components.test.ts` (4 test): komponen statis tetap tanpa `"use client"`, komponen interaktif tetap client, `/` dan `/resume` mengekspor `metadata`, dan `HeroSection` memang tidak ada.
+    3. **`docs/ARCHITECTURE.md`:** seksi baru "Server Components vs Client Components" + satu butir checklist halaman baru (halaman statis = Server Component + `metadata` sendiri).
+  - Diff dijaga minimal (5 file: 4 edit, 1 baru; tanpa hapusan file).
+- **Verifikasi:**
+  - `npx tsc --noEmit`: bersih.
+  - `npm run lint`: exit 0 — 0 error, 0 warning.
+  - `npm test`: **179/179 PASS** (25 file; 175 lama + 4 baru).
+  - `npm run build`: sukses, **69/69 halaman**.
+  - Perbandingan build sebelum/sesudah: jumlah halaman dan status prerender (○ static) TIDAK berubah — wajar, karena di App Router halaman `"use client"` pun tetap di-prerender sebagai static; tidak ada konversi komponen hari ini, jadi tidak ada perubahan First Load JS. Keuntungan hari ini adalah metadata yang benar + batas yang terkunci test, bukan angka build.
+  - Uji negatif: menambahkan `"use client"` sementara ke `AboutSection.tsx` membuat test batas merah (1 gagal), lalu dikembalikan dan test hijau (4/4 test baru).
+  - Prettier: hanya file yang disentuh Hari 22 yang diformat.
+- **Catatan jujur:**
+  - Jumlah `"use client"` di `app/` adalah **50 dari 73 file `.tsx`** (bukan 43 dari 72 seperti yang ditulis roadmap dari AUDIT.md) — sebagian besar halaman list/form invoicing, pengajuan-kredit, auth-crud, dan test-orbiz yang interaksinya padat. Angka itu tidak turun hari ini.
+  - Halaman view invoicing (`units/view`, `parts/view`, `customers/view`) SENGAJA tetap client: mereka mengambil data lewat `apiClient` + `useSearchParams`; memindahnya ke Server Component berarti membaca mock store in-memory langsung dari server, yang merusak kontrak dua mode (halaman harus tetap benar di mode mock DAN mode Laravel). Konversi view dan list/form adalah proyek terpisah.
+  - `metadata` per halaman baru hanya untuk `/` dan `/resume`; halaman lain masih mewarisi metadata layout.
+  - Alur tampil di browser sungguhan (judul tab berubah di `/` dan `/resume`) belum diuji klik-ketik; yang dibuktikan adalah export `metadata` + build + test di atas.
+- **PR Hari 12–21 — dependensi Hari 22:** cek live GitHub di run ini: main masih di `a95b816` (PR #21 Hari 11 sudah di-merge); PR open hanya #8 (Hermes). PR Hari 12–21 belum terbentuk. Retry push + PR rantai Hari 12 → 13 → … → 21 → 22 dicoba setelah kode Hari 22 selesai — hasilnya dicatat di laporan run `hari-22.md`.
+- **Keputusan Dion yang masih ditunggu:** (1) tutup PR #8 (Hermes, isinya sudah tidak relevan — main sudah jauh di depan); (2) merge rantai Hari 12–22 begitu terbentuk, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak; (4) setujui/tolak default Hari 16 — akun user biasa `user@orbiz.com` / `user123` dan aturan "bukan admin = user" (bisa diubah sebelum merge lewat PR); (5) putuskan kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2 — sebelum atau selama migrasi Laravel; (6) tambah langkah grep penegak Hari 18 ke `.github/workflows/ci.yml` lewat browser (file workflow tidak bisa di-push lewat integrasi).

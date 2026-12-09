@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import CardResume from "../components/CardResume";
 import SubPageHeader from "@/app/components/SubPageHeader";
+
+export const metadata: Metadata = {
+  title: "Sandbox Directory — Dion Subaktiar",
+  description:
+    "Direktori sandbox interaktif: kalkulator BMI & BFP, Auth CRUD Laravel, Simulasi Kredit, Fake Posts API, PokeAPI, dan showcase Nusantara Trans Sentosa.",
+};
 
 const Resume = () => {
   return (
