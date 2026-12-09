@@ -20,6 +20,8 @@ interface SandboxProject {
   techStack: string[];
   path: string;
   icon: React.ReactNode;
+  /** Kartu yang baru didaftarkan — ditandai lencana "Baru" (Hari 19). */
+  isNew?: boolean;
 }
 
 const SANDBOX_PROJECTS: SandboxProject[] = [
@@ -32,6 +34,7 @@ const SANDBOX_PROJECTS: SandboxProject[] = [
     techStack: ["Next.js", "TypeScript", "Tax Engine", "Tailwind"],
     path: "/invoicing-service",
     icon: <FiFileText className="h-4 w-4" />,
+    isNew: true,
   },
   {
     id: "simulasi-cicilan",
@@ -142,9 +145,16 @@ export default function MiniPlayground() {
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300">
                     {project.icon}
                   </div>
-                  <span className="text-xs font-medium px-2.5 py-0.5 rounded-md border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                    {project.category}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {project.isNew && (
+                      <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-emerald-700 text-white">
+                        Baru
+                      </span>
+                    )}
+                    <span className="text-xs font-medium px-2.5 py-0.5 rounded-md border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
+                      {project.category}
+                    </span>
+                  </div>
                 </div>
 
                 <h3 className="text-base font-medium text-stone-900 dark:text-white">
