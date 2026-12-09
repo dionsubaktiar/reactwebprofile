@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { useRouter } from "next/navigation";
 import { FiUserPlus } from "react-icons/fi";
@@ -22,7 +21,7 @@ const CreateKonsumenPage = () => {
   const router = useRouter();
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
     setFormData((prevData) => ({ ...prevData, [name]: value }));
@@ -34,14 +33,16 @@ const CreateKonsumenPage = () => {
     setError(null);
 
     try {
-      await apiClient.get("/sanctum/csrf-cookie");
+      await fetchCsrfCookie();
       await apiClient.post("/bcaregister", formData);
       router.push("/pengajuan-kredit");
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setError(String(err.response.data.message));
       } else {
-        setError("Gagal mendaftarkan konsumen. Periksa data isian lalu coba lagi.");
+        setError(
+          "Gagal mendaftarkan konsumen. Periksa data isian lalu coba lagi.",
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -50,7 +51,11 @@ const CreateKonsumenPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans antialiased">
-      <SubPageHeader title="Registrasi Konsumen" subtitle="Pendaftaran data identitas pemohon kredit" backUrl="/pengajuan-kredit" />
+      <SubPageHeader
+        title="Registrasi Konsumen"
+        subtitle="Pendaftaran data identitas pemohon kredit"
+        backUrl="/pengajuan-kredit"
+      />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
@@ -77,7 +82,10 @@ const CreateKonsumenPage = () => {
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="konsumen-nama" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="konsumen-nama"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Nama Lengkap (KTP)
                 </label>
                 <input
@@ -93,7 +101,10 @@ const CreateKonsumenPage = () => {
               </div>
 
               <div>
-                <label htmlFor="konsumen-nik" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="konsumen-nik"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Nomor Induk Kependudukan (NIK)
                 </label>
                 <input
@@ -111,7 +122,10 @@ const CreateKonsumenPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="konsumen-username" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="konsumen-username"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Username Akun
                 </label>
                 <input
@@ -127,7 +141,10 @@ const CreateKonsumenPage = () => {
               </div>
 
               <div>
-                <label htmlFor="konsumen-email" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="konsumen-email"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Alamat Email
                 </label>
                 <input
@@ -145,7 +162,10 @@ const CreateKonsumenPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="konsumen-dob" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="konsumen-dob"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Tanggal Lahir
                 </label>
                 <input
@@ -160,7 +180,10 @@ const CreateKonsumenPage = () => {
               </div>
 
               <div>
-                <label htmlFor="konsumen-status" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="konsumen-status"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Status Perkawinan
                 </label>
                 <select

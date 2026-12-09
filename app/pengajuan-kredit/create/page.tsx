@@ -1,24 +1,12 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import axios from "axios";
-import apiClient from "@/app/lib/api";
+import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
+import type { Kendaraan, Konsumen } from "@/app/lib/types";
 import { formatIDR } from "@/app/lib/format";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FiCreditCard } from "react-icons/fi";
-
-interface Kendaraan {
-  id: number;
-  merk_kendaraan: string;
-  model_kendaraan: string;
-}
-
-interface Konsumen {
-  id: number;
-  nama: string;
-  email: string;
-}
 
 interface FormData {
   asuransi: number;
@@ -49,12 +37,18 @@ const CreatePinjamanForm = () => {
   const router = useRouter();
 
   useEffect(() => {
+    let isMounted = true;
     const fetchData = async () => {
       try {
         const [resK, resU] = await Promise.all([
-          apiClient.get<{ data?: Kendaraan[] }>("/kendaraan"),
-          apiClient.get<{ data?: Konsumen[] }>("/konsumen"),
+          apiClient.get<{ data?: Kendaraan[] }>("/kendaraan", {
+            timeout: 3500,
+          }),
+          apiClient.get<{ data?: Konsumen[] }>("/konsumen", {
+            timeout: 3500,
+          }),
         ]);
+        if (!isMounted) return;
         const listK = resK.data?.data ?? [];
         const listU = resU.data?.data ?? [];
         setKendaraanOptions(listK);
@@ -67,10 +61,15 @@ const CreatePinjamanForm = () => {
           }));
         }
       } catch {
-        setError("Gagal memuat daftar kendaraan dan konsumen.");
+        if (isMounted) {
+          setError("Gagal memuat daftar kendaraan dan konsumen.");
+        }
       }
     };
     fetchData();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,14 +88,16 @@ const CreatePinjamanForm = () => {
     setIsSubmitting(true);
     setError(null);
     try {
-      await apiClient.get("/sanctum/csrf-cookie");
+      await fetchCsrfCookie();
       await apiClient.post("/pinjaman", formData);
       router.push("/pengajuan-kredit");
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
+      if (isAxiosError(err) && err.response?.data?.message) {
         setError(String(err.response.data.message));
       } else {
-        setError("Gagal menyimpan pengajuan pembiayaan. Periksa data isian lalu coba lagi.");
+        setError(
+          "Gagal menyimpan pengajuan pembiayaan. Periksa data isian lalu coba lagi.",
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -105,7 +106,11 @@ const CreatePinjamanForm = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans antialiased">
-      <SubPageHeader title="Formulir Pengajuan Pembiayaan" subtitle="Input parameter kredit kendaraan bermotor" backUrl="/pengajuan-kredit" />
+      <SubPageHeader
+        title="Formulir Pengajuan Pembiayaan"
+        subtitle="Input parameter kredit kendaraan bermotor"
+        backUrl="/pengajuan-kredit"
+      />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
@@ -124,7 +129,10 @@ const CreatePinjamanForm = () => {
           </div>
 
           {error && (
-            <div role="alert" className="mt-4 rounded-xl bg-rose-50 p-4 text-xs font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+            <div
+              role="alert"
+              className="mt-4 rounded-xl bg-rose-50 p-4 text-xs font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+            >
               {error}
             </div>
           )}
@@ -132,7 +140,10 @@ const CreatePinjamanForm = () => {
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="id_kendaraan" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="id_kendaraan"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Pilih Kendaraan
                 </label>
                 <div className="relative mt-1">
@@ -154,7 +165,10 @@ const CreatePinjamanForm = () => {
               </div>
 
               <div>
-                <label htmlFor="id_user" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="id_user"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Data Konsumen
                 </label>
                 <div className="relative mt-1">
@@ -178,7 +192,10 @@ const CreatePinjamanForm = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               <div>
-                <label htmlFor="down_payment" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="down_payment"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Down Payment (DP)
                 </label>
                 <input
@@ -193,7 +210,10 @@ const CreatePinjamanForm = () => {
               </div>
 
               <div>
-                <label htmlFor="asuransi" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="asuransi"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Premi Asuransi
                 </label>
                 <input
@@ -208,7 +228,10 @@ const CreatePinjamanForm = () => {
               </div>
 
               <div>
-                <label htmlFor="tenor" className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label
+                  htmlFor="tenor"
+                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
+                >
                   Tenor Pembiayaan
                 </label>
                 <select
@@ -233,7 +256,9 @@ const CreatePinjamanForm = () => {
                 disabled={isSubmitting}
                 className="w-full rounded-xl bg-indigo-600 py-3 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 transition disabled:opacity-50"
               >
-                {isSubmitting ? "Memproses Akad..." : "Simpan & Ajukan Pembiayaan"}
+                {isSubmitting
+                  ? "Memproses Akad..."
+                  : "Simpan & Ajukan Pembiayaan"}
               </button>
             </div>
           </form>

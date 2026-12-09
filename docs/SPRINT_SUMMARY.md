@@ -266,3 +266,34 @@
   - `GET /api/aktivitas` tidak memakai paginasi server (log dibatasi 100 entri); bila log dipakai halaman lain dengan kebutuhan berbeda, `?limit=` sudah tersedia.
 - **PR Hari 11 & Hari 12 — dependensi Hari 13:** Dion me-merge #17, #18, #19, dan #20 pada 29 Nov 20.21 WIB (main kini `ea17135`). PR #20 masih berstatus open di GitHub meski isinya sudah di main — merge dilakukan langsung lewat git (bukan tombol merge PR), jadi PR-nya perlu ditutup, bukan di-merge. Karena itu rantai Hari 11–13 di-rebase ke `main` terbaru di run ini (Hari 11: `7022159` → `10b5689`; Hari 12: `8cd6a31` → `9e2275c`, keduanya rebase bersih tanpa konflik). Retry push + PR Hari 11 di run ini GAGAL lagi — `create_branch day-11-manajemen-paket` gagal 3× ("service restarted", tanpa efek; branch tetap 404, auth GitHub tetap connected). Total 9× gagal sejak 28 Nov. Karena itu PR Hari 11, Hari 12, dan Hari 13 belum bisa dibuat; ketiganya direncanakan bertumpuk (`day-11` → `main`, `day-12` → `day-11`, `day-13` → `day-12`) begitu branch `day-11-manajemen-paket` terbentuk. Urutan merge yang disarankan: PR Hari 11 → PR Hari 12 → PR Hari 13.
 - **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 dan #20 (isinya sudah di main); (2) merge PR Hari 11, lalu Hari 12, lalu Hari 13, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.
+
+---
+
+## Hari 14 — Pengajuan-kredit memakai pola invoicing (1 Des 2026)
+
+- **Branch/PR:** `day-14-pengajuan-pola-invoicing` → `day-13-riwayat-aktivitas` (PR Hari 11, Hari 12, dan Hari 13 belum terbentuk — lihat catatan di bawah). Dikerjakan di atas branch Hari 13 (`bcd7c9f`); PR hari sebelumnya belum di-merge karena belum terbentuk, sesuai aturan body.
+- **Yang dikerjakan:**
+  - `app/lib/types.ts`: tipe `Kendaraan`/`Konsumen`/`Pinjaman` + `PinjamanStatus` ("Disetujui" | "Dalam Review") dipindahkan dari definisi lokal di `page.tsx`, `create/page.tsx`, dan `details/page.tsx` — satu-satunya definisi, pola yang sama dengan invoicing Hari 1.
+  - `app/lib/credit-seed.ts` (baru): data awal kendaraan/konsumen/pinjaman (`SEED_*`) plus `FALLBACK_PINJAMAN` — satu sumber untuk mock store dan fallback list. Sebelumnya keduanya mendefinisikan data yang sama di dua tempat; isinya nyaris identik, tetapi fallback tidak mencantumkan `status`, sehingga pengajuan #2 tampil "Disetujui" di list padahal mock menyatakannya "Dalam Review" — inkonsistensi itu kini hilang.
+  - `app/api/_creditStore.ts`: memakai tipe bersama + seed dari `credit-seed.ts`; alias `KendaraanItem`/`KonsumenItem`/`PinjamanItem` dipertahankan supaya route `app/api/{pinjaman,kendaraan,konsumen}/*` tidak berubah.
+  - `app/pengajuan-kredit/page.tsx`: interface lokal + literal `FALLBACK_PINJAMAN` (±90 baris, termasuk NIK/nama contoh) dihapus; memakai `FALLBACK_PINJAMAN` dari seed. Fetch list sudah memakai `apiClient` + timeout 3500 + `isMounted` sejak main — tidak diubah.
+  - `app/pengajuan-kredit/details/page.tsx`: interface lokal `DetailPinjaman` diganti tipe `Pinjaman` bersama.
+  - `app/pengajuan-kredit/create/page.tsx`: interface subset `Kendaraan`/`Konsumen` diganti tipe bersama; fetch opsi kendaraan/konsumen kini memakai timeout 3500 + guard `isMounted` (pola yang sama dengan list); `apiClient.get("/sanctum/csrf-cookie")` diganti helper `fetchCsrfCookie()`.
+  - `app/pengajuan-kredit/create-kendaraan/page.tsx` dan `create-konsumen/page.tsx`: `fetchCsrfCookie()` dipakai sebelum POST (create-kendaraan sebelumnya tidak memanggilnya — kini konsisten dengan dua form create lainnya).
+  - `app/lib/api.ts`: mengekspor `isAxiosError` supaya halaman tidak perlu `import axios` langsung — grep `axios` di `app/pengajuan-kredit/` kini nol. Alur bisnis pengajuan (dealer, tenor, angsuran) tidak diubah.
+  - Test baru: `app/lib/__tests__/credit-seed.test.ts` (3 test — fallback sama persis dengan isi awal mock store, setiap pengajuan punya status eksplisit termasuk #2 "Dalam Review", relasi kendaraan/konsumen merujuk seed).
+- **Verifikasi:**
+  - `npx tsc --noEmit`: bersih.
+  - `npm run lint`: exit 0 — **0 error, 0 warning**.
+  - `npm test`: **128/128 PASS** (15 file; 125 lama + 3 baru credit-seed).
+  - `npm run build`: sukses, **69/69 halaman** (tidak ada halaman baru).
+  - Smoke test server prod lokal (port 3114): `GET /api/pinjaman` → 4 item dengan status; `GET /api/pinjaman/2` → "Dalam Review"; `GET /api/pinjaman/999` → 404; halaman `/pengajuan-kredit`, `/pengajuan-kredit/details?id=2`, `/pengajuan-kredit/create`, `/pengajuan-kredit/create-kendaraan`, `/pengajuan-kredit/create-konsumen` → 200; `POST /api/pinjaman` → 201 (id 5, status "Dalam Review", angsuran dihitung); `POST /api/kendaraan` → 201 (id 14). Server dimatikan setelah pengujian (port 3114 bebas).
+  - Prettier: hanya file yang disentuh Hari 14 yang diformat (sebagian besar pemenggalan baris panjang yang memang belum mengikuti `.prettierrc`).
+- **Catatan jujur:**
+  - Hook `usePaginatedList` yang disebut roadmap ("pola Hari 1–2") ternyata tidak ada di repo — pola fetch yang benar-benar dipakai invoicing adalah fetch inline dengan `isMounted` + timeout + fallback (mis. `customers/page.tsx`), dan itulah yang disamakan hari ini; tidak dibuat hook baru supaya scope tidak membesar. `GET /api/pinjaman` mengembalikan array polos `{ status, data: [] }`, bukan bentuk paginasi — halaman list sudah menanganinya dan tidak diubah.
+  - `axios.get/post` langsung yang disebut roadmap di `page.tsx:180`/`create/*` sudah tidak ada di main saat ini (sudah memakai `apiClient`); yang tersisa dan dibersihkan hari ini adalah `import axios` untuk `isAxiosError` dan pemanggilan CSRF mentah.
+  - Data contoh di seed (nama, NIK, email) tetap data fiktif sandbox yang sudah ada di repo sejak awal — hanya dipindahkan, bukan data nyata.
+  - Halaman pengajuan belum bisa diverifikasi klik-ketik di browser sungguhan — sama seperti halaman invoicing lain; logika seed dibuktikan unit test dan API dibuktikan smoke test curl.
+  - `harga_kendaraan`/`down_payment`/`angsuran` tetap string di mock (konsisten dengan kontrak lama); konversi `Number()` sudah ada di halaman yang menghitung.
+- **PR Hari 11–13 — dependensi Hari 14:** cek live GitHub di run ini tidak bisa diselesaikan — `list_pull_requests` gagal 3× ("service restarted", pola yang sama dengan kegagalan `create_branch` sejak 28 Nov); `github status` tetap `connected`/`authenticated`. Keadaan terakhir yang terverifikasi (30 Nov 09.00 WIB): main di `ea17135`, PR #10–#15 dan #20 open-redundan, PR Hari 11–13 belum terbentuk. Retry push + PR rantai Hari 11 → 12 → 13 → 14 dicoba setelah kode Hari 14 selesai — hasilnya dicatat di laporan run `hari-14.md`.
+- **Keputusan Dion yang masih ditunggu:** (1) tutup PR redundan #10–#15 dan #20 (isinya sudah di main); (2) merge PR Hari 11, lalu Hari 12, lalu Hari 13, lalu Hari 14, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak.

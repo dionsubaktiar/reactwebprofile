@@ -4,10 +4,8 @@ import axios, {
   InternalAxiosRequestConfig,
 } from "axios";
 
-const API_BASE_URL: string =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
-const SANCTUM_URL: string =
-  process.env.NEXT_PUBLIC_SANCTUM_URL || "/api";
+const API_BASE_URL: string = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
+const SANCTUM_URL: string = process.env.NEXT_PUBLIC_SANCTUM_URL || "/api";
 
 const AUTH_TOKEN_KEY = "access_token";
 // Key penyimpanan data user di localStorage. Kedua konstanta key ini adalah
@@ -85,4 +83,9 @@ export const fetchCsrfCookie = async (): Promise<void> => {
 };
 
 export { AUTH_TOKEN_KEY, AUTH_USER_KEY, API_BASE_URL, SANCTUM_URL };
+/**
+ * Type guard error Axios — diekspor dari sini supaya halaman tidak perlu
+ * `import axios` langsung (Hari 14: semua akses HTTP lewat `apiClient`).
+ */
+export { isAxiosError } from "axios";
 export default apiClient;
