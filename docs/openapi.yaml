@@ -1,0 +1,2001 @@
+openapi: 3.0.3
+info:
+  title: reactwebprofile — Kontrak API (mock + target Laravel)
+  version: 1.0.0
+  description: |
+    Kontrak respons API untuk sandbox invoicing dan pengajuan-kredit
+    di repo reactwebprofile (Hari 17 roadmap 30 hari).
+
+    Dokumen ini ditulis dari route yang BENAR-BENAR ada di `app/api/`
+    (mode mock, Next.js) — bukan dari tebakan. Bila satu endpoint di sini
+    berbeda dengan route-nya, yang benar adalah route-nya dan dokumen ini
+    yang harus diperbaiki (lihat `docs/ARCHITECTURE.md` bagian
+    "Kontrak API & dua mode").
+
+    ## Dua bentuk amplop (envelope)
+
+    Sebagian besar endpoint invoicing memakai amplop Hari 2:
+
+    - List: `{ "message": "Success", "data": { "current_page", "last_page",
+      "prev_page_url", "next_page_url", "total", "data": [...] } }`
+    - Single: `{ "message": "Success", "data": { ... } }`
+    - Error: `{ "message": "<pesan>" }` dengan status 400 / 401 / 403 / 404.
+
+    Pengecualian yang TERDOKUMENTASI (bukan kesalahan dokumen):
+    endpoint pengajuan-kredit (`/pinjaman`, `/kendaraan`, `/konsumen`)
+    masih memakai amplop lama `{ "status": "success" | "error", "data": [...] }`
+    dengan array polos tanpa paginasi — lihat catatan di tiap operasinya.
+    Menyeragamkan ketiganya ke amplop Hari 2 adalah pekerjaan lanjutan
+    (bukan Hari 17, yang hanya menulis kontrak yang sebenarnya).
+
+    ## Auth (mode mock)
+
+    - Login: `POST /api/orbiz/login` dengan akun demo yang terdokumentasi
+      di halaman login (`admin@orbiz.com` dan `user@orbiz.com`).
+      Respons mengembalikan `access_token` + `user` (termasuk `role`).
+    - Request tulis (POST/PUT/DELETE) di resource invoicing wajib membawa
+      `Authorization: Bearer <token>`. Tanpa token / token tidak dikenal
+      → 401. Token peran `user` pada aksi tulis → 403, KECUALI
+      `PUT /api/invoice/{id}` yang hanya mengubah status
+      (`status_invoice` / `status_spk`) — itu diizinkan untuk `user`.
+    - GET tetap terbuka (tanpa token) di mode mock.
+    - Ini otorisasi mock: peran dikenali dari NILAI token, bukan validasi
+      kriptografis. Token httpOnly + validasi server adalah pekerjaan
+      migrasi Laravel (di luar 30 hari).
+
+    ## Di luar cakupan dokumen ini
+
+    Endpoint lain yang ada di `app/api/` — `/article`, `/books`,
+    `/users`, `/register`, `/bcaregister`, `/sanctum/csrf-cookie`,
+    `/auth/{provider}/redirect` — TIDAK didokumentasikan di sini.
+    Mereka bukan bagian kontrak invoicing/pengajuan-kredit dan masih
+    memakai bentuk respons sendiri-sendiri; mendokumentasikannya adalah
+    pekerjaan lanjutan, bukan Hari 17.
+
+    ## Sifat mock yang harus diingat
+
+    - Store in-memory: data yang dibuat/diubah hilang saat server restart.
+    - Log aktivitas in-memory, maksimal 100 entri.
+    - `GET` list dengan `page` di luar jangkauan mengembalikan `data: []`,
+      bukan halaman terakhir.
+servers:
+  - url: /api
+    description: >
+      Mode mock — route Next.js di app/api (dipakai bila
+      NEXT_PUBLIC_API_BASE_URL tidak diisi; apiClient memakai "/api").
+  - url: http://localhost:8000/api
+    description: >
+      Target Laravel — NEXT_PUBLIC_API_BASE_URL di .env.example.
+      BELUM diimplementasikan: backend Laravel belum ada, dan halaman
+      saat ini hanya benar di mode mock. Spesifikasi di dokumen ini
+      adalah patokan yang harus dipenuhi Laravel nanti.
+tags:
+  - name: customer
+    description: Pelanggan invoicing.
+  - name: part
+    description: Spare part / komponen.
+  - name: unit
+    description: Kendaraan (unit) pelanggan.
+  - name: invoice
+    description: Invoice + status invoice/SPK.
+  - name: packages
+    description: Paket servis.
+  - name: aktivitas
+    description: Riwayat aktivitas invoicing (in-memory).
+  - name: pinjaman
+    description: Pengajuan kredit (amplop lama — lihat catatan).
+  - name: kendaraan
+    description: Kendaraan pengajuan kredit (amplop lama — lihat catatan).
+  - name: konsumen
+    description: Konsumen pengajuan kredit (amplop lama — lihat catatan).
+  - name: auth
+    description: Login mock + sesi user.
+security:
+  - bearerAuth: []
+paths:
+  /customer:
+    get:
+      tags: [customer]
+      summary: Daftar customer (paginasi)
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+      responses:
+        "200":
+          description: Daftar customer dalam bentuk Paginated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerListResponse"
+    post:
+      tags: [customer]
+      summary: Buat customer (hanya admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "201":
+          description: Customer dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerSingleResponse"
+              example:
+                message: Customer created successfully
+                data:
+                  id: 6
+                  nama_perusahaan: PT Contoh Baru
+                  alamat: Jl. Contoh No. 1, Surabaya
+                  pic: Budi
+                  kontak: 0812-0000-0000
+                  created_at: "2026-12-04"
+                  updated_at: "2026-12-04"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /customer/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [customer]
+      summary: Satu customer berdasarkan id
+      security: []
+      responses:
+        "200":
+          description: Customer ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerSingleResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundCustomer"
+    put:
+      tags: [customer]
+      summary: Ubah customer (hanya admin; validasi terhadap hasil gabungan)
+      description: |
+        Field yang tidak dikirim dipertahankan dari data lama; `id` dan
+        `created_at` tidak bisa diubah lewat body. Validasi
+        `nama_perusahaan` dijalankan terhadap hasil gabungan, jadi PUT
+        tidak bisa mengosongkan field wajib.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "200":
+          description: Customer diubah.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerSingleResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundCustomer"
+    delete:
+      tags: [customer]
+      summary: Hapus customer (hanya admin)
+      responses:
+        "200":
+          description: Customer dihapus.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageOnly"
+              example:
+                message: Customer deleted successfully
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundCustomer"
+  /part:
+    get:
+      tags: [part]
+      summary: Daftar part (paginasi)
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+      responses:
+        "200":
+          description: Daftar part dalam bentuk Paginated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartListResponse"
+    post:
+      tags: [part]
+      summary: Buat part (hanya admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartInput"
+      responses:
+        "201":
+          description: Part dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartSingleResponse"
+              example:
+                message: Part created successfully
+                data:
+                  id: 6
+                  part_number: FLT-NEW-001
+                  nama_barang: Filter Baru
+                  merk: Denso
+                  kendaraan: Hino Dutro 130 HD
+                  harga: 150000
+                  jasa: 50000
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /part/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [part]
+      summary: Satu part berdasarkan id
+      security: []
+      responses:
+        "200":
+          description: Part ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartSingleResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundPart"
+    put:
+      tags: [part]
+      summary: Ubah part (hanya admin; validasi terhadap hasil gabungan)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartInput"
+      responses:
+        "200":
+          description: Part diubah.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartSingleResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundPart"
+    delete:
+      tags: [part]
+      summary: Hapus part (hanya admin)
+      responses:
+        "200":
+          description: Part dihapus.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageOnly"
+              example:
+                message: Part deleted successfully
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundPart"
+  /unit:
+    get:
+      tags: [unit]
+      summary: Daftar unit (paginasi)
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+      responses:
+        "200":
+          description: Daftar unit dalam bentuk Paginated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitListResponse"
+    post:
+      tags: [unit]
+      summary: Buat unit (hanya admin)
+      description: |
+        `id_customer` wajib menunjuk customer yang ada bila diisi dengan
+        nilai valid — unit baru menyimpan salinan objek `customers`
+        dari store (bukan hanya id).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnitInput"
+      responses:
+        "201":
+          description: Unit dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitSingleResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /unit/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [unit]
+      summary: Satu unit berdasarkan id
+      security: []
+      responses:
+        "200":
+          description: Unit ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitSingleResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundUnit"
+    put:
+      tags: [unit]
+      summary: Ubah unit (hanya admin; validasi terhadap hasil gabungan)
+      description: |
+        Bila `id_customer` dikirim dan menunjuk customer yang ada, objek
+        `customers` ikut diperbarui. Bila tidak ada, `customers` lama
+        dipertahankan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnitInput"
+      responses:
+        "200":
+          description: Unit diubah.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitSingleResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundUnit"
+    delete:
+      tags: [unit]
+      summary: Hapus unit (hanya admin)
+      responses:
+        "200":
+          description: Unit dihapus.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageOnly"
+              example:
+                message: Unit deleted successfully
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundUnit"
+  /invoice:
+    get:
+      tags: [invoice]
+      summary: Daftar invoice (paginasi)
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+      responses:
+        "200":
+          description: Daftar invoice dalam bentuk Paginated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceListResponse"
+    post:
+      tags: [invoice]
+      summary: Buat invoice (hanya admin)
+      description: |
+        Perilaku default yang HARUS ditiru backend Laravel nanti:
+
+        - `status_invoice` default `"Pending"`, `status_spk` default
+          `"Dalam Pengerjaan"` bila tidak dikirim.
+        - `id_part` (array `{ id_part, qty }` atau `{ id_part, quantity }`)
+          dinormalisasi ke `parts[]` dengan `name` dan `total_price`
+          diisi dari data part di store; baris tanpa `id_part` valid dibuang.
+        - `harga`: bila dikirim > 0 dipakai; bila tidak, dipakai total
+          `parts` bila > 0; bila keduanya kosong, dipakai `1500000`.
+        - `id_unit` yang menunjuk unit yang TIDAK ada → 400
+          `"Unit tidak ditemukan"`. Bila `id_unit` tidak dikirim, field
+          `units` diisi unit pertama di store (fallback mock — JANGAN
+          ditiru mentah-mentah oleh Laravel; lihat catatan di
+          `docs/ARCHITECTURE.md`).
+        - `id_package` 0 / tidak dikirim → `packages: null`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceInput"
+      responses:
+        "201":
+          description: Invoice dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceSingleResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /invoice/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [invoice]
+      summary: Satu invoice berdasarkan id
+      security: []
+      responses:
+        "200":
+          description: Invoice ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceSingleResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundInvoice"
+    put:
+      tags: [invoice]
+      summary: Ubah invoice (admin; user hanya boleh ubah status)
+      description: |
+        Aturan peran (Hari 16): body yang HANYA berisi `status_invoice`
+        dan/atau `status_spk` diizinkan untuk peran `user`; body yang
+        mengubah field lain (harga, kilometer, tanggal, id_part,
+        id_unit, id_package, kode_invoice) hanya untuk `admin` (selain
+        itu → 403). Tanpa token → 401.
+
+        Transisi status divalidasi (Hari 6) dan ditolak dengan 400 bila
+        tidak diizinkan: invoice hanya `Pending → Lunas`,
+        SPK hanya `Pending → Dalam Pengerjaan → Selesai`.
+        Status yang tidak berubah selalu lolos. Perubahan status yang
+        berhasil dicatat di log aktivitas sebagai `ubah_status`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceInput"
+      responses:
+        "200":
+          description: Invoice diubah.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceSingleResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundInvoice"
+    delete:
+      tags: [invoice]
+      summary: Hapus invoice (hanya admin)
+      responses:
+        "200":
+          description: Invoice dihapus.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageOnly"
+              example:
+                message: Invoice deleted successfully
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundInvoice"
+  /packages:
+    get:
+      tags: [packages]
+      summary: Daftar SEMUA paket dalam satu halaman
+      security: []
+      description: |
+        Sengaja TIDAK memakai `?page=`/`?per_page=`: katalog paket kecil
+        dan endpoint ini juga dipakai sebagai dropdown di form invoice.
+        Respons tetap beramplop Paginated dengan `current_page: 1` dan
+        `last_page: 1` (kecuali store kosong: `total: 0`).
+      responses:
+        "200":
+          description: Semua paket dalam satu halaman Paginated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PackageListResponse"
+    post:
+      tags: [packages]
+      summary: Buat paket (hanya admin)
+      description: |
+        `kode_packages` wajib dan UNIK (perbandingan tidak peka huruf
+        besar/kecil, spasi ujung diabaikan). Duplikat → 400 dengan pesan
+        `kode_packages "<kode>" sudah dipakai paket #<id>`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PackageInput"
+      responses:
+        "201":
+          description: Paket dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PackageSingleResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /packages/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [packages]
+      summary: Satu paket berdasarkan id
+      security: []
+      responses:
+        "200":
+          description: Paket ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PackageSingleResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundPackage"
+    put:
+      tags: [packages]
+      summary: Ubah paket (hanya admin; kode unik kecuali terhadap dirinya sendiri)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PackageInput"
+      responses:
+        "200":
+          description: Paket diubah.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PackageSingleResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundPackage"
+    delete:
+      tags: [packages]
+      summary: Hapus paket (hanya admin)
+      description: |
+        Hapus paket TIDAK ditolak bila paket masih dipakai invoice —
+        invoice menyimpan salinan objek paketnya sendiri. Halaman list
+        menampilkan jumlah pemakaian supaya penghapusan tidak buta.
+        Backend Laravel nanti harus memutuskan: tolak, atau hapus dan
+        biarkan salinan invoice tetap ada (perilaku mock saat ini).
+      responses:
+        "200":
+          description: Paket dihapus.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageOnly"
+              example:
+                message: Package deleted successfully
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFoundPackage"
+  /aktivitas:
+    get:
+      tags: [aktivitas]
+      summary: Riwayat aktivitas invoicing terbaru
+      security: []
+      description: |
+        Log in-memory (Hari 13): setiap create/update/delete customer,
+        unit, part, paket, dan invoice — plus perubahan status invoice —
+        dicatat. Bentuk respons `{ message, data: ActivityEntry[] }`
+        (BUKAN paginasi). Log dibatasi 100 entri dan hilang saat server
+        restart — jangan dipakai sebagai riwayat permanen.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+          description: Jumlah entri terbaru (default 10; dijepit 1–100).
+      responses:
+        "200":
+          description: Entri aktivitas terbaru.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, data]
+                properties:
+                  message:
+                    type: string
+                    example: Success
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ActivityEntry"
+  /getcustomer:
+    get:
+      tags: [customer]
+      summary: "Alias lama: semua customer dalam satu halaman (dropdown form unit)"
+      security: []
+      description: |
+        Alias peninggalan sebelum kontrak Hari 2; dipakai form unit
+        sebagai dropdown. Bentuknya sama dengan `GET /customer` tetapi
+        tanpa parameter `page`/`per_page` — selalu seluruh store dalam
+        satu halaman. Endpoint ini dipertahankan untuk kompatibilitas;
+        kode baru sebaiknya memakai `GET /customer?per_page=100`.
+      responses:
+        "200":
+          description: Semua customer dalam satu halaman Paginated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerListResponse"
+  /getparts:
+    get:
+      tags: [part]
+      summary: "Alias lama: semua part dalam satu halaman (dropdown form invoice)"
+      security: []
+      description: |
+        Alias peninggalan sebelum kontrak Hari 2; dipakai form invoice
+        sebagai dropdown. Tanpa parameter `page`/`per_page` — selalu
+        seluruh store dalam satu halaman. Kode baru sebaiknya memakai
+        `GET /part?per_page=100`.
+      responses:
+        "200":
+          description: Semua part dalam satu halaman Paginated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartListResponse"
+  /getunit:
+    get:
+      tags: [unit]
+      summary: "Alias lama: semua unit dalam satu halaman (dropdown form invoice)"
+      security: []
+      description: |
+        Alias peninggalan sebelum kontrak Hari 2; dipakai form invoice
+        sebagai dropdown. Tanpa parameter `page`/`per_page` — selalu
+        seluruh store dalam satu halaman. Kode baru sebaiknya memakai
+        `GET /unit?per_page=100`.
+      responses:
+        "200":
+          description: Semua unit dalam satu halaman Paginated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitListResponse"
+  /pinjaman:
+    get:
+      tags: [pinjaman]
+      summary: Daftar pengajuan pinjaman (array polos — amplop lama)
+      security: []
+      description: |
+        DIVERGENSI DARI KONTRAK HARI 2 (terdokumentasi, bukan kesalahan
+        dokumen): endpoint ini mengembalikan
+        `{ "status": "success", "data": Pinjaman[] }` — array polos tanpa
+        `message`, tanpa paginasi, tanpa `total`. Target migrasi Laravel
+        adalah amplop Hari 2 (`{ message, data: Paginated<Pinjaman> }`),
+        tetapi mock saat ini belum diubah supaya halaman
+        pengajuan-kredit yang sudah jalan tidak rusak. Jangan meniru
+        bentuk ini untuk endpoint baru.
+      responses:
+        "200":
+          description: Seluruh pengajuan (array polos).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditListResponse"
+    post:
+      tags: [pinjaman]
+      summary: Buat pengajuan pinjaman (tanpa cek token — celah mock)
+      description: |
+        DIVERGENSI: POST ini TIDAK memeriksa token (tidak seperti
+        POST invoicing) — siapa pun bisa membuat pengajuan. Ini celah
+        mock yang harus ditutup saat migrasi (Hari 21 menyelaraskan
+        auth; target Laravel: wajib Bearer + peran).
+
+        `angsuran` dihitung server bila tidak dikirim / ≤ 0:
+        pokok = harga_kendaraan − down_payment;
+        angsuran = (pokok + pokok × 7,5% × tenor/12) / tenor,
+        dibulatkan. Pengajuan baru selalu berstatus `"Dalam Review"`.
+        `asuransi` default `"5000000"` (string) bila tidak dikirim.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinjamanInput"
+      responses:
+        "201":
+          description: Pengajuan dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditSingleResponse"
+        "400":
+          description: |
+            Validasi gagal — `{ "status": "error", "message": "<pesan>" }`.
+            Pesan yang dipakai: `"Kendaraan, konsumen, dan tenor (> 0)
+            wajib diisi."` atau `"Data kendaraan atau konsumen tidak
+            ditemukan."` (id_kendaraan / id_user tidak ada di store).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditError"
+  /pinjaman/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      tags: [pinjaman]
+      summary: Satu pengajuan berdasarkan id (amplop lama)
+      security: []
+      description: |
+        DIVERGENSI: respons `{ "status": "success", "data": Pinjaman }`,
+        bukan `{ message, data }` seperti single invoicing.
+      responses:
+        "200":
+          description: Pengajuan ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditSingleResponse"
+        "404":
+          description: Pengajuan tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditError"
+              example:
+                status: error
+                message: Pengajuan pinjaman tidak ditemukan.
+  /kendaraan:
+    get:
+      tags: [kendaraan]
+      summary: Daftar kendaraan (array polos — amplop lama)
+      security: []
+      description: |
+        DIVERGENSI: `{ "status": "success", "data": Kendaraan[] }`,
+        array polos tanpa paginasi — sama seperti `/pinjaman`.
+        Target migrasi: amplop Hari 2.
+      responses:
+        "200":
+          description: Seluruh kendaraan (array polos).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KendaraanListResponse"
+    post:
+      tags: [kendaraan]
+      summary: Buat kendaraan (tanpa cek token — celah mock)
+      description: |
+        DIVERGENSI: POST ini TIDAK memeriksa token (lihat `/pinjaman`).
+        `dealer` default `"Dealer Rekanan"`, `warna_kendaraan` default
+        `"Hitam"` bila tidak dikirim. `harga_kendaraan` disimpan sebagai
+        STRING angka bulat.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KendaraanInput"
+      responses:
+        "201":
+          description: Kendaraan dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KendaraanSingleResponse"
+        "400":
+          description: |
+            `{ "status": "error", "message": "Merk, model, dan harga
+            kendaraan (> 0) wajib diisi." }`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditError"
+  /konsumen:
+    get:
+      tags: [konsumen]
+      summary: Daftar konsumen (array polos — amplop lama)
+      security: []
+      description: |
+        DIVERGENSI: `{ "status": "success", "data": Konsumen[] }`,
+        array polos tanpa paginasi — sama seperti `/pinjaman`.
+        Target migrasi: amplop Hari 2.
+      responses:
+        "200":
+          description: Seluruh konsumen (array polos).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KonsumenListResponse"
+    post:
+      tags: [konsumen]
+      summary: Buat konsumen (tanpa cek token — celah mock)
+      description: |
+        DIVERGENSI: POST ini TIDAK memeriksa token (lihat `/pinjaman`).
+        `username` default bagian sebelum `@` dari email;
+        `tanggal_lahir` default `"1995-01-01"`;
+        `status_perkawinan` default `"Single"`;
+        `data_pasangan` default `null`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KonsumenInput"
+      responses:
+        "201":
+          description: Konsumen dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KonsumenSingleResponse"
+        "400":
+          description: |
+            `{ "status": "error", "message": "Nama, email, dan NIK wajib
+            diisi." }`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreditError"
+  /orbiz/login:
+    post:
+      tags: [auth]
+      summary: Login mock (akun demo)
+      security: []
+      description: |
+        Satu-satunya cara mendapat token di mode mock. Kredensial yang
+        diterima HANYA dua akun demo (lihat halaman login): admin dan
+        user biasa. Email/kata sandi kosong → 400; tidak cocok → 401.
+        Token yang dikembalikan adalah token mock (bukan JWT);
+        `password` dan `token` TIDAK ikut di objek `user`.
+        Perbaikan mock auth yang lebih konsisten dijadwalkan Hari 21.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@orbiz.com
+                password:
+                  type: string
+                  format: password
+                  example: admin123
+      responses:
+        "200":
+          description: Login berhasil.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, access_token, user]
+                properties:
+                  message:
+                    type: string
+                    example: Login successful
+                  access_token:
+                    type: string
+                    description: "Token mock — kirim sebagai `Authorization: Bearer <token>`."
+                  user:
+                    $ref: "#/components/schemas/SessionUser"
+        "400":
+          description: Body tidak valid / field kosong.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageOnly"
+              examples:
+                bodyTidakValid:
+                  value:
+                    message: Body request tidak valid.
+                fieldKosong:
+                  value:
+                    message: Email dan kata sandi wajib diisi.
+        "401":
+          description: Kredensial salah.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageOnly"
+              example:
+                message: Email atau kata sandi salah.
+  /me:
+    get:
+      tags: [auth]
+      summary: User dari token (sesi utama)
+      description: |
+        Mengembalikan user berdasarkan Bearer <redacted> token yang dikirim —
+        sama persis dengan `/orbiz/me` sejak Hari 16 (nama dan `role`
+        tidak lagi berbeda antar endpoint). Tanpa token / token tidak
+        dikenal → 401.
+      responses:
+        "200":
+          description: User sesi.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: "#/components/schemas/SessionUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /orbiz/me:
+    get:
+      tags: [auth]
+      summary: User dari token (alias orbiz)
+      description: |
+        Sama dengan `/me` (Hari 16). Sebelumnya endpoint ini
+        mengembalikan user tanpa cek token; sejak Hari 16 token tidak
+        dikenal → 401.
+      responses:
+        "200":
+          description: User sesi.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: "#/components/schemas/SessionUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: |
+        Token mock dari `POST /orbiz/login` (admin atau user).
+        Di mode mock, token dikenali dari nilainya — bukan JWT dan bukan
+        validasi kriptografis. Header: `Authorization: Bearer <token>`.
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+      description: Nomor halaman (default 1; nilai tidak valid dijepit ke 1).
+    PerPageParam:
+      name: per_page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 10
+        minimum: 1
+      description: Jumlah item per halaman (default 10; nilai tidak valid dijepit ke 10).
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: |
+        Id numerik positif. Nilai bukan angka positif (mis. `abc`, `0`,
+        `-1`) diperlakukan sebagai "tidak ditemukan" → 404.
+  responses:
+    BadRequest:
+      description: |
+        Validasi gagal — `{ "message": "<pesan validasi>" }`.
+        Pesan yang dipakai mock (lihat tiap operasi): nama field wajib,
+        kode duplikat, status tidak valid, transisi tidak diizinkan.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageOnly"
+    Unauthorized:
+      description: |
+        Tanpa token / token tidak dikenal — `{ "message": "Login diperlukan
+        untuk aksi ini." }`. Untuk `/me` dan `/orbiz/me` pesannya
+        `"Token otorisasi tidak valid."`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageOnly"
+          example:
+            message: Login diperlukan untuk aksi ini.
+    Forbidden:
+      description: |
+        Token sah tapi peran `user` mencoba aksi tulis —
+        `{ "message": "Peran pengguna tidak dapat melakukan aksi ini." }`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageOnly"
+          example:
+            message: Peran pengguna tidak dapat melakukan aksi ini.
+    NotFoundCustomer:
+      description: Customer tidak ada.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageOnly"
+          example:
+            message: Customer not found
+    NotFoundPart:
+      description: Part tidak ada.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageOnly"
+          example:
+            message: Part not found
+    NotFoundUnit:
+      description: Unit tidak ada.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageOnly"
+          example:
+            message: Unit not found
+    NotFoundInvoice:
+      description: Invoice tidak ada.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageOnly"
+          example:
+            message: Invoice not found
+    NotFoundPackage:
+      description: Paket tidak ada.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageOnly"
+          example:
+            message: Package not found
+  schemas:
+    MessageOnly:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    PaginationBase:
+      type: object
+      description: |
+        Bentuk paginasi Hari 2 — sama di semua list invoicing.
+        `prev_page_url` / `next_page_url` berisi path relatif
+        (`/api/customer?page=2`) atau `null` di ujung.
+        `total` selalu ada di mock (jumlah seluruh item di store).
+      required: [current_page, last_page, prev_page_url, next_page_url, total]
+      properties:
+        current_page:
+          type: integer
+          example: 1
+        last_page:
+          type: integer
+          example: 1
+        prev_page_url:
+          type: string
+          nullable: true
+          example: null
+        next_page_url:
+          type: string
+          nullable: true
+          example: null
+        total:
+          type: integer
+          example: 5
+    Customer:
+      type: object
+      description: Satu-satunya definisi Customer (`app/lib/types.ts`).
+      required: [id, nama_perusahaan, alamat, pic, kontak]
+      properties:
+        id:
+          type: integer
+          example: 1
+        nama_perusahaan:
+          type: string
+          example: PT Nusantara Prima Logistics
+        alamat:
+          type: string
+          example: Jl. Margomulyo Indah No. 45, Surabaya
+        pic:
+          type: string
+          example: Budi Santoso
+        kontak:
+          type: string
+          example: 0812-3456-7890
+        created_at:
+          type: string
+          format: date
+          example: "2026-01-10"
+        updated_at:
+          type: string
+          format: date
+          example: "2026-02-15"
+    CustomerInput:
+      type: object
+      description: |
+        Body POST/PUT customer. PUT memakai hasil gabungan (field yang
+        tidak dikirim dipertahankan), jadi semua field opsional di PUT;
+        POST wajib `nama_perusahaan` (validasi: "nama_perusahaan wajib
+        diisi"). `alamat`/`pic`/`kontak` default `"-"` bila kosong saat POST.
+      required: [nama_perusahaan]
+      properties:
+        nama_perusahaan:
+          type: string
+          example: PT Contoh Baru
+        alamat:
+          type: string
+          example: Jl. Contoh No. 1, Surabaya
+        pic:
+          type: string
+          example: Budi
+        kontak:
+          type: string
+          example: 0812-0000-0000
+    CustomerListResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          allOf:
+            - $ref: "#/components/schemas/PaginationBase"
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Customer"
+    CustomerSingleResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          $ref: "#/components/schemas/Customer"
+    Part:
+      type: object
+      description: Satu-satunya definisi Part (`app/lib/types.ts`).
+      required: [id, part_number, nama_barang, merk, kendaraan, harga, jasa]
+      properties:
+        id:
+          type: integer
+          example: 1
+        part_number:
+          type: string
+          nullable: true
+          example: FLT-OIL-H130
+        nama_barang:
+          type: string
+          example: Filter Oli Mesin Diesel HD
+        merk:
+          type: string
+          example: Denso
+        kendaraan:
+          type: string
+          example: Hino Dutro 130 HD
+        harga:
+          type: number
+          description: Harga komponen (rupiah).
+          example: 145000
+        jasa:
+          type: number
+          description: Harga jasa (rupiah).
+          example: 50000
+    PartInput:
+      type: object
+      description: |
+        Body POST/PUT part. POST wajib `nama_barang`
+        ("nama_barang wajib diisi"). Default POST: `part_number`
+        `"PRT-NEW"`, `merk` `"Generic"`, `kendaraan` `"All Trucks"`,
+        `harga`/`jasa` 0 bila tidak valid.
+      required: [nama_barang]
+      properties:
+        part_number:
+          type: string
+          nullable: true
+          example: FLT-OIL-H130
+        nama_barang:
+          type: string
+          example: Filter Oli Mesin Diesel HD
+        merk:
+          type: string
+          example: Denso
+        kendaraan:
+          type: string
+          example: Hino Dutro 130 HD
+        harga:
+          type: number
+          example: 145000
+        jasa:
+          type: number
+          example: 50000
+    PartListResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          allOf:
+            - $ref: "#/components/schemas/PaginationBase"
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Part"
+    PartSingleResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          $ref: "#/components/schemas/Part"
+    Unit:
+      type: object
+      description: Satu-satunya definisi Unit (`app/lib/types.ts`).
+      required: [id, nopol, tipe, driver, tahun, id_customer]
+      properties:
+        id:
+          type: integer
+          example: 1
+        nopol:
+          type: string
+          example: L 9128 UQ
+        tipe:
+          type: string
+          example: Hino Dutro 130 HD (Box)
+        driver:
+          type: string
+          example: Supardi
+        tahun:
+          type: string
+          description: Disimpan sebagai string ("2022"), bukan number.
+          example: "2022"
+        id_customer:
+          type: integer
+          example: 1
+        customers:
+          $ref: "#/components/schemas/Customer"
+        no_rangka:
+          type: string
+          example: MHCM1A2B3C4D5E6F7
+        no_mesin:
+          type: string
+          example: J08E123456
+        japo_kir:
+          type: string
+          nullable: true
+          description: Tanggal jatuh tempo KIR (YYYY-MM-DD) atau null.
+        japo_pajak:
+          type: string
+          nullable: true
+        japo_stnk:
+          type: string
+          nullable: true
+        japo_kontrak:
+          type: string
+          nullable: true
+        status:
+          type: boolean
+          description: |
+            Boolean di form create/edit; halaman view lama pernah
+            menampilkannya sebagai number (0/1).
+        created_at:
+          type: string
+          format: date
+        updated_at:
+          type: string
+          format: date
+    UnitInput:
+      type: object
+      description: |
+        Body POST/PUT unit. POST wajib `nopol` ("nopol wajib diisi").
+        Default POST: `tipe` `"Truk Standard"`, `driver` `"-"`,
+        `tahun` `"2024"`, `id_customer` 1 bila tidak valid.
+      required: [nopol]
+      properties:
+        nopol:
+          type: string
+          example: L 9128 UQ
+        tipe:
+          type: string
+          example: Hino Dutro 130 HD (Box)
+        driver:
+          type: string
+          example: Supardi
+        tahun:
+          type: string
+          example: "2022"
+        id_customer:
+          type: integer
+          example: 1
+        no_rangka:
+          type: string
+        no_mesin:
+          type: string
+        japo_kir:
+          type: string
+          nullable: true
+        japo_pajak:
+          type: string
+          nullable: true
+        japo_stnk:
+          type: string
+          nullable: true
+        japo_kontrak:
+          type: string
+          nullable: true
+        status:
+          type: boolean
+    UnitListResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          allOf:
+            - $ref: "#/components/schemas/PaginationBase"
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Unit"
+    UnitSingleResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          $ref: "#/components/schemas/Unit"
+    InvoicePart:
+      type: object
+      description: Satu baris part di dalam invoice.
+      required: [id_part]
+      properties:
+        id_part:
+          type: integer
+          example: 1
+        name:
+          type: string
+          description: Nama part (diisi server dari store).
+          example: Filter Oli Mesin Diesel HD
+        quantity:
+          type: number
+          description: |
+            Satu-satunya field kuantitas. Field lama `qty` sudah dihapus
+            (Hari 2); form boleh mengirim `qty` atau `quantity` — server
+            menormalisasi ke `quantity`.
+          example: 1
+        total_price:
+          type: number
+          description: (harga + jasa part) × quantity, dihitung server.
+          example: 195000
+    PackageItem:
+      type: object
+      required: [id, sparepart, harga_part, harga_jasa]
+      properties:
+        id:
+          type: integer
+        sparepart:
+          type: string
+        harga_part:
+          type: number
+        harga_jasa:
+          type: number
+    Invoice:
+      type: object
+      description: Satu-satunya definisi Invoice (`app/lib/types.ts`).
+      required:
+        [
+          id,
+          kilometer,
+          tanggal,
+          harga,
+          id_package,
+          status_invoice,
+          status_spk,
+          units,
+          packages,
+        ]
+      properties:
+        id:
+          type: integer
+          example: 1
+        kilometer:
+          type: number
+          example: 45200
+        tanggal:
+          type: string
+          format: date
+          example: "2026-03-12"
+        harga:
+          type: number
+          description: Total invoice (rupiah).
+          example: 2450000
+        id_package:
+          type: integer
+          description: "0 bila tanpa paket (`packages: null`)."
+          example: 1
+        id_unit:
+          type: integer
+          example: 1
+        kode_invoice:
+          type: string
+          description: Hanya dipakai halaman invoice/edit.
+        status_invoice:
+          type: string
+          enum: [Lunas, Pending]
+          example: Lunas
+        status_spk:
+          type: string
+          enum: [Selesai, Dalam Pengerjaan, Pending]
+          example: Selesai
+        units:
+          $ref: "#/components/schemas/Unit"
+        packages:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/Package"
+        parts:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/InvoicePart"
+        package_items:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/PackageItem"
+    InvoiceInput:
+      type: object
+      description: |
+        Body POST/PUT invoice. POST wajib `kilometer` (angka) dan
+        `tanggal`. `status_invoice`/`status_spk` hanya boleh berisi nilai
+        enum — string bebas ditolak 400. PUT memakai hasil gabungan
+        (field yang tidak dikirim dipertahankan).
+      required: [kilometer, tanggal]
+      properties:
+        kilometer:
+          type: number
+          example: 45200
+        tanggal:
+          type: string
+          format: date
+          example: "2026-03-12"
+        harga:
+          type: number
+          example: 2450000
+        id_package:
+          type: integer
+          example: 1
+        id_unit:
+          type: integer
+          example: 1
+        kode_invoice:
+          type: string
+        status_invoice:
+          type: string
+          enum: [Lunas, Pending]
+        status_spk:
+          type: string
+          enum: [Selesai, Dalam Pengerjaan, Pending]
+        id_part:
+          type: array
+          description: |
+            Baris part dari form: `{ id_part, qty }` (create) atau
+            `{ id_part, quantity }` (edit) — server menormalisasi
+            keduanya ke InvoicePart.
+          items:
+            type: object
+            properties:
+              id_part:
+                type: integer
+              qty:
+                type: number
+              quantity:
+                type: number
+    InvoiceListResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          allOf:
+            - $ref: "#/components/schemas/PaginationBase"
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Invoice"
+    InvoiceSingleResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          $ref: "#/components/schemas/Invoice"
+    Package:
+      type: object
+      description: Satu-satunya definisi Package (`app/lib/types.ts`).
+      required: [id, kode_packages]
+      properties:
+        id:
+          type: integer
+          example: 1
+        kode_packages:
+          type: string
+          nullable: true
+          example: PKG-BERKALA-10K
+        nama_paket:
+          type: string
+          example: Servis Berkala 10.000 KM (Ganti Oli & Cek Rem)
+    PackageInput:
+      type: object
+      description: |
+        Body POST/PUT paket. `kode_packages` wajib dan unik
+        (tidak peka huruf, spasi ujung diabaikan). PUT memakai hasil
+        gabungan; keunikan dicek dengan mengecualikan paket itu sendiri.
+      required: [kode_packages]
+      properties:
+        kode_packages:
+          type: string
+          example: PKG-BERKALA-10K
+        nama_paket:
+          type: string
+          example: Servis Berkala 10.000 KM (Ganti Oli & Cek Rem)
+    PackageListResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          allOf:
+            - $ref: "#/components/schemas/PaginationBase"
+            - type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Package"
+    PackageSingleResponse:
+      type: object
+      required: [message, data]
+      properties:
+        message:
+          type: string
+          example: Success
+        data:
+          $ref: "#/components/schemas/Package"
+    ActivityEntry:
+      type: object
+      description: Satu entri log aktivitas (Hari 13, `app/lib/types.ts`).
+      required: [waktu, aksi, entitas, id, ringkasan]
+      properties:
+        waktu:
+          type: string
+          format: date-time
+          description: ISO 8601 (UTC); tampilan memakai formatDateTimeId.
+          example: "2026-12-04T02:00:00.000Z"
+        aksi:
+          type: string
+          enum: [buat, ubah, hapus, ubah_status]
+        entitas:
+          type: string
+          enum: [customer, unit, part, paket, invoice]
+        id:
+          type: integer
+          example: 6
+        ringkasan:
+          type: string
+          example: "Membuat customer PT Contoh Baru"
+    Kendaraan:
+      type: object
+      description: Satu-satunya definisi Kendaraan (`app/lib/types.ts`, Hari 14).
+      required:
+        [
+          id,
+          dealer,
+          merk_kendaraan,
+          model_kendaraan,
+          warna_kendaraan,
+          harga_kendaraan,
+        ]
+      properties:
+        id:
+          type: integer
+          example: 1
+        dealer:
+          type: string
+          example: Dealer Rekanan
+        merk_kendaraan:
+          type: string
+          example: Toyota
+        model_kendaraan:
+          type: string
+          example: Avanza
+        warna_kendaraan:
+          type: string
+          example: Hitam
+        harga_kendaraan:
+          type: string
+          description: Disimpan sebagai STRING angka bulat (bukan number).
+          example: "250000000"
+    KendaraanInput:
+      type: object
+      description: |
+        Body POST kendaraan. Wajib: `merk_kendaraan`, `model_kendaraan`,
+        `harga_kendaraan` (> 0). Default: `dealer` "Dealer Rekanan",
+        `warna_kendaraan` "Hitam".
+      required: [merk_kendaraan, model_kendaraan, harga_kendaraan]
+      properties:
+        dealer:
+          type: string
+        merk_kendaraan:
+          type: string
+        model_kendaraan:
+          type: string
+        warna_kendaraan:
+          type: string
+        harga_kendaraan:
+          type: number
+          description: Dikirim sebagai number; disimpan sebagai string angka bulat.
+    KendaraanListResponse:
+      type: object
+      description: Amplop lama pengajuan-kredit (array polos, tanpa paginasi).
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          enum: [success]
+          example: success
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Kendaraan"
+    KendaraanSingleResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status:
+          type: string
+          enum: [success]
+        message:
+          type: string
+          example: Kendaraan berhasil disimpan
+        data:
+          $ref: "#/components/schemas/Kendaraan"
+    Konsumen:
+      type: object
+      description: Satu-satunya definisi Konsumen (`app/lib/types.ts`, Hari 14).
+      required:
+        [
+          id,
+          username,
+          email,
+          nama,
+          nik,
+          tanggal_lahir,
+          status_perkawinan,
+          data_pasangan,
+        ]
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: budi
+        email:
+          type: string
+          format: email
+          example: budi@example.com
+        nama:
+          type: string
+          example: Budi Santoso
+        nik:
+          type: string
+          example: "3171010101900001"
+        tanggal_lahir:
+          type: string
+          format: date
+          example: "1995-01-01"
+        status_perkawinan:
+          type: string
+          example: Single
+        data_pasangan:
+          type: string
+          nullable: true
+          example: null
+    KonsumenInput:
+      type: object
+      description: |
+        Body POST konsumen. Wajib: `nama`, `email`, `nik`.
+        Default: `username` = bagian sebelum `@` dari email,
+        `tanggal_lahir` "1995-01-01", `status_perkawinan` "Single",
+        `data_pasangan` null.
+      required: [nama, email, nik]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        nama:
+          type: string
+        nik:
+          type: string
+        tanggal_lahir:
+          type: string
+          format: date
+        status_perkawinan:
+          type: string
+        data_pasangan:
+          type: string
+          nullable: true
+    KonsumenListResponse:
+      type: object
+      description: Amplop lama pengajuan-kredit (array polos, tanpa paginasi).
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          enum: [success]
+          example: success
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Konsumen"
+    KonsumenSingleResponse:
+      type: object
+      required: [status, message, data]
+      properties:
+        status:
+          type: string
+          enum: [success]
+        message:
+          type: string
+          example: Konsumen berhasil disimpan
+        data:
+          $ref: "#/components/schemas/Konsumen"
+    Pinjaman:
+      type: object
+      description: Satu-satunya definisi Pinjaman (`app/lib/types.ts`, Hari 14).
+      required:
+        [id, asuransi, down_payment, tenor, angsuran, kendaraan, konsumen]
+      properties:
+        id:
+          type: integer
+          example: 1
+        asuransi:
+          type: string
+          description: Disimpan sebagai string angka.
+          example: "5000000"
+        down_payment:
+          type: string
+          description: Disimpan sebagai string angka.
+          example: "50000000"
+        tenor:
+          type: integer
+          description: Tenor dalam bulan.
+          example: 36
+        angsuran:
+          type: string
+          description: Disimpan sebagai string angka (per bulan).
+          example: "6500000"
+        status:
+          type: string
+          enum: [Disetujui, Dalam Review]
+          description: Pengajuan baru dari POST selalu "Dalam Review".
+          example: Dalam Review
+        kendaraan:
+          $ref: "#/components/schemas/Kendaraan"
+        konsumen:
+          $ref: "#/components/schemas/Konsumen"
+    PinjamanInput:
+      type: object
+      description: |
+        Body POST pinjaman. Wajib: `id_kendaraan`, `id_user` (id konsumen),
+        `tenor` (> 0). `down_payment` dan `angsuran` boleh dikirim sebagai
+        number atau string angka; `angsuran` dihitung server bila tidak
+        dikirim / ≤ 0.
+      required: [id_kendaraan, id_user, tenor]
+      properties:
+        id_kendaraan:
+          type: integer
+          example: 1
+        id_user:
+          type: integer
+          description: Id konsumen (penamaan lama dari API).
+          example: 1
+        tenor:
+          type: integer
+          example: 36
+        down_payment:
+          type: number
+          example: 50000000
+        angsuran:
+          type: number
+          example: 6500000
+        asuransi:
+          type: string
+          example: "5000000"
+    CreditListResponse:
+      type: object
+      description: Amplop lama pengajuan-kredit (array polos, tanpa paginasi).
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          enum: [success]
+          example: success
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Pinjaman"
+    CreditSingleResponse:
+      type: object
+      description: Amplop lama — single pinjaman.
+      required: [status, data]
+      properties:
+        status:
+          type: string
+          enum: [success]
+          example: success
+        message:
+          type: string
+          example: Pengajuan pinjaman berhasil dibuat
+        data:
+          $ref: "#/components/schemas/Pinjaman"
+    CreditError:
+      type: object
+      description: Bentuk error amplop lama pengajuan-kredit.
+      required: [status, message]
+      properties:
+        status:
+          type: string
+          enum: [error]
+          example: error
+        message:
+          type: string
+          example: Kendaraan, konsumen, dan tenor (> 0) wajib diisi.
+    SessionUser:
+      type: object
+      description: |
+        User sesi mock — bentuk yang SAMA dikembalikan `POST /orbiz/login`,
+        `GET /me`, dan `GET /orbiz/me` (Hari 16). `password` dan `token`
+        tidak pernah ikut di objek ini.
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Admin Orbiz
+        email:
+          type: string
+          format: email
+          example: admin@orbiz.com
+        email_verified_at:
+          type: string
+          nullable: true
+          example: null
+        provider:
+          type: string
+          nullable: true
+          example: null
+        provider_id:
+          type: string
+          nullable: true
+          example: null
+        avatar:
+          type: string
+          nullable: true
+          example: null
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-01-01T00:00:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-01-01T00:00:00.000Z"
+        role:
+          type: string
+          enum: [admin, user]
+          example: admin
