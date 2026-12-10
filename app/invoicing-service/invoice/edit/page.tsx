@@ -3,11 +3,25 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import apiClient from "@/app/lib/api";
-import type { ApiResponse, Package, Unit, Part, Invoice } from "@/app/lib/types";
+import type {
+  ApiResponse,
+  Package,
+  Unit,
+  Part,
+  Invoice,
+} from "@/app/lib/types";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import Link from "next/link";
-import { FiArrowLeft, FiFileText, FiTrash2, FiAlertCircle } from "react-icons/fi";
+import {
+  FiArrowLeft,
+  FiFileText,
+  FiTrash2,
+  FiAlertCircle,
+  FiRefreshCw,
+} from "react-icons/fi";
 import FormField, { formControlClass } from "../../_components/FormField";
+import ErrorState from "../../_components/ErrorState";
+import LoadingState from "../../_components/LoadingState";
 
 const EditInvoicePage = () => {
   const router = useRouter();
@@ -20,55 +34,90 @@ const EditInvoicePage = () => {
   const [parts, setParts] = useState<Part[]>([]);
   const [loading, setLoading] = useState(hasValidId);
   const [error, setError] = useState<string | null>(null);
+  const [dropdownError, setDropdownError] = useState<string | null>(null);
+  const [dropdownNonce, setDropdownNonce] = useState(0);
+  const [invoiceNonce, setInvoiceNonce] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  /**
+   * Dropdown unit/paket/part (Hari 23): kegagalan fetch tidak lagi
+   * ditelan diam-diam (`.catch(() => {})` lama membuat dropdown kosong
+   * tanpa penjelasan). `Promise.allSettled` supaya satu endpoint yang
+   * gagal tidak mengosongkan dua dropdown lainnya; kegagalan apa pun
+   * tampil sebagai peringatan yang terlihat + tombol muat ulang.
+   */
   useEffect(() => {
-    apiClient
-      .get<ApiResponse<Unit>>("/getunit")
-      .then((response) => setUnits(response.data.data.data))
-      .catch(() => {});
-    apiClient
-      .get<ApiResponse<Package>>("/packages")
-      .then((response) => setPackages(response.data.data.data))
-      .catch(() => {});
-    apiClient
-      .get<ApiResponse<Part>>("/getparts")
-      .then((response) => setParts(response.data.data.data))
-      .catch(() => {});
-  }, []);
+    const loadDropdowns = async () => {
+      setDropdownError(null);
+      const [unitsResult, packagesResult, partsResult] =
+        await Promise.allSettled([
+          apiClient.get<ApiResponse<Unit>>("/getunit"),
+          apiClient.get<ApiResponse<Package>>("/packages"),
+          apiClient.get<ApiResponse<Part>>("/getparts"),
+        ]);
+      if (unitsResult.status === "fulfilled") {
+        setUnits(unitsResult.value.data.data.data);
+      }
+      if (packagesResult.status === "fulfilled") {
+        setPackages(packagesResult.value.data.data.data);
+      }
+      if (partsResult.status === "fulfilled") {
+        setParts(partsResult.value.data.data.data);
+      }
+      if (
+        unitsResult.status === "rejected" ||
+        packagesResult.status === "rejected" ||
+        partsResult.status === "rejected"
+      ) {
+        setDropdownError(
+          "Daftar unit, paket, atau part gagal dimuat — sebagian pilihan di form mungkin kosong.",
+        );
+      }
+    };
+    loadDropdowns();
+  }, [dropdownNonce]);
 
   useEffect(() => {
     if (!hasValidId || !id) return;
     let isMounted = true;
-    apiClient
-      .get(`/invoice/${id}`)
-      .then((response) => {
+    const loadInvoice = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await apiClient.get(`/invoice/${id}`);
         if (!isMounted) return;
         if (response.data?.data) {
           setInvoiceData(response.data.data);
         } else {
           setError("Invoice tidak ditemukan.");
         }
-        setLoading(false);
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!isMounted) return;
-        setError(err.message || "Gagal memuat invoice.");
-        setLoading(false);
-      });
+        setError(
+          err instanceof Error && err.message
+            ? `Gagal memuat invoice: ${err.message}`
+            : "Gagal memuat invoice.",
+        );
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+    loadInvoice();
     return () => {
       isMounted = false;
     };
-  }, [hasValidId, id]);
+  }, [hasValidId, id, invoiceNonce]);
 
   const effectiveLoading = hasValidId && loading;
-  const effectiveError = !hasValidId ? "ID invoice tidak ditemukan di URL." : error;
+  const effectiveError = !hasValidId
+    ? "ID invoice tidak ditemukan di URL."
+    : error;
 
   const handlePartChange = (
     index: number,
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
 
@@ -79,7 +128,7 @@ const EditInvoicePage = () => {
         // `name` di sini "id_part" atau "quantity" — keduanya angka.
         // Dulu baris baru memakai field `qty` sementara submit membaca
         // `quantity`, sehingga qty yang ditambah selalu `undefined`.
-        i === index ? { ...part, [name]: Number(value) } : part
+        i === index ? { ...part, [name]: Number(value) } : part,
       );
 
       return { ...prev, parts: updatedParts };
@@ -89,19 +138,25 @@ const EditInvoicePage = () => {
   const addPart = () => {
     setInvoiceData((prev) => {
       if (!prev) return prev;
-      return { ...prev, parts: [...(prev.parts ?? []), { id_part: 0, quantity: 1 }] };
+      return {
+        ...prev,
+        parts: [...(prev.parts ?? []), { id_part: 0, quantity: 1 }],
+      };
     });
   };
 
   const removePart = (index: number) => {
     setInvoiceData((prev) => {
       if (!prev) return prev;
-      return { ...prev, parts: (prev.parts ?? []).filter((_, i) => i !== index) };
+      return {
+        ...prev,
+        parts: (prev.parts ?? []).filter((_, i) => i !== index),
+      };
     });
   };
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
 
@@ -151,10 +206,7 @@ const EditInvoicePage = () => {
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 transition-colors pb-16">
         <SubPageHeader title="Edit Invoice" />
         <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-          <div className="p-16 text-center text-sm text-zinc-500 flex flex-col items-center justify-center gap-3">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-            Memuat data invoice...
-          </div>
+          <LoadingState text="Memuat data invoice..." />
         </main>
       </div>
     );
@@ -163,18 +215,14 @@ const EditInvoicePage = () => {
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 transition-colors pb-16">
         <SubPageHeader title="Edit Invoice" />
         <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-          <div className="p-16 text-center text-sm text-zinc-500 flex flex-col items-center justify-center gap-2">
-            <FiAlertCircle size={28} className="text-zinc-400" />
-            <p className="font-semibold text-zinc-700 dark:text-zinc-300">
-              {effectiveError ?? "Invoice tidak ditemukan."}
-            </p>
-            <Link
-              href="/invoicing-service"
-              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition"
-            >
-              <FiArrowLeft /> Kembali ke Hub Invoicing
-            </Link>
-          </div>
+          <ErrorState
+            message={effectiveError ?? "Invoice tidak ditemukan."}
+            onRetry={
+              hasValidId ? () => setInvoiceNonce((n) => n + 1) : undefined
+            }
+            backHref="/invoicing-service"
+            backLabel="Kembali ke Hub Invoicing"
+          />
         </main>
       </div>
     );
@@ -192,8 +240,8 @@ const EditInvoicePage = () => {
             <FiArrowLeft /> Kembali ke Hub Invoicing
           </Link>
           <h1 className="text-2xl font-bold tracking-tight mt-2 flex items-center gap-2">
-            <FiFileText className="text-indigo-600 dark:text-indigo-500" /> Edit Invoice{" "}
-            {invoiceData?.kode_invoice ?? `#${id}`}
+            <FiFileText className="text-indigo-600 dark:text-indigo-500" /> Edit
+            Invoice {invoiceData?.kode_invoice ?? `#${id}`}
           </h1>
         </div>
 
@@ -205,6 +253,23 @@ const EditInvoicePage = () => {
         {errorMessage && (
           <div className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400">
             {errorMessage}
+          </div>
+        )}
+        {dropdownError && (
+          <div
+            role="alert"
+            className="mb-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-700 dark:text-amber-400 flex flex-wrap items-center gap-3"
+          >
+            <span className="flex items-center gap-2">
+              <FiAlertCircle /> {dropdownError}
+            </span>
+            <button
+              type="button"
+              onClick={() => setDropdownNonce((n) => n + 1)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition"
+            >
+              <FiRefreshCw /> Muat ulang pilihan
+            </button>
           </div>
         )}
 

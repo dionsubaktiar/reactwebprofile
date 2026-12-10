@@ -1,7 +1,7 @@
 "use client";
 
 import SubPageHeader from "@/app/components/SubPageHeader";
-import apiClient from "@/app/lib/api";
+import apiClient, { isAxiosError } from "@/app/lib/api";
 import { useAuth } from "@/app/context/authContext";
 import { canManage } from "@/app/lib/roles";
 import type { Unit } from "@/app/lib/types";
@@ -13,12 +13,13 @@ import {
   FiArrowLeft,
   FiTruck,
   FiEdit2,
-  FiAlertCircle,
   FiBriefcase,
   FiMapPin,
   FiUser,
   FiPhone,
 } from "react-icons/fi";
+import ErrorState from "../../_components/ErrorState";
+import LoadingState from "../../_components/LoadingState";
 
 const UnitDetailPage = () => {
   // Peran (Hari 16): tombol edit hanya untuk admin.
@@ -29,11 +30,20 @@ const UnitDetailPage = () => {
   const [unit, setUnit] = useState<Unit | null>(null);
   const [isLoading, setIsLoading] = useState(hasValidId);
   const [error, setError] = useState<string | null>(null);
+  const [unitNonce, setUnitNonce] = useState(0);
 
+  /**
+   * Muat detail unit (Hari 23): 404 dibedakan dari gagal jaringan —
+   * sebelumnya `catch` apa pun menampilkan "Unit tidak ditemukan."
+   * sehingga pengguna tidak tahu apakah id-nya salah atau koneksinya
+   * yang putus. Keduanya kini bisa dicoba lagi lewat tombol "Coba lagi".
+   */
   useEffect(() => {
     if (!hasValidId || !id) return;
     let isMounted = true;
-    const fetchUnitDetail = async () => {
+    const loadUnit = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
         const response = await apiClient.get(`/unit/${id}`, { timeout: 3500 });
         if (!isMounted) return;
@@ -42,18 +52,22 @@ const UnitDetailPage = () => {
           return;
         }
         setUnit(response.data.data);
-      } catch {
-        if (isMounted) setError("Unit tidak ditemukan.");
+      } catch (err) {
+        if (!isMounted) return;
+        if (isAxiosError(err) && err.response?.status === 404) {
+          setError("Unit tidak ditemukan.");
+        } else {
+          setError("Gagal memuat detail unit. Periksa koneksi lalu coba lagi.");
+        }
       } finally {
         if (isMounted) setIsLoading(false);
       }
     };
-
-    fetchUnitDetail();
+    loadUnit();
     return () => {
       isMounted = false;
     };
-  }, [hasValidId, id]);
+  }, [hasValidId, id, unitNonce]);
 
   const effectiveLoading = hasValidId && isLoading;
   const effectiveError = !hasValidId ? "ID unit tidak valid." : error;
@@ -61,10 +75,7 @@ const UnitDetailPage = () => {
   if (effectiveLoading) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <div className="p-16 text-center text-sm text-zinc-500 flex flex-col items-center justify-center gap-3">
-          <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-          Memuat detail unit...
-        </div>
+        <LoadingState text="Memuat detail unit..." />
       </main>
     );
   }
@@ -72,18 +83,12 @@ const UnitDetailPage = () => {
   if (effectiveError || !unit) {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <div className="p-16 text-center text-sm text-zinc-500 flex flex-col items-center justify-center gap-2">
-          <FiAlertCircle size={28} className="text-zinc-400" />
-          <p className="font-semibold text-zinc-700 dark:text-zinc-300">
-            {effectiveError ?? "Unit tidak ditemukan."}
-          </p>
-          <Link
-            href="/invoicing-service/units"
-            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
-          >
-            <FiArrowLeft /> Kembali ke Daftar Unit
-          </Link>
-        </div>
+        <ErrorState
+          message={effectiveError ?? "Unit tidak ditemukan."}
+          onRetry={hasValidId ? () => setUnitNonce((n) => n + 1) : undefined}
+          backHref="/invoicing-service/units"
+          backLabel="Kembali ke Daftar Unit"
+        />
       </main>
     );
   }
