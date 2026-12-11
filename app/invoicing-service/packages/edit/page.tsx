@@ -112,12 +112,18 @@ const EditPackagePage = () => {
         </div>
 
         {successMessage && (
-          <div className="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-600 dark:text-indigo-400">
+          <div
+            role="status"
+            className="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-600 dark:text-indigo-400"
+          >
             {successMessage}
           </div>
         )}
         {effectiveError && (
-          <div className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400 flex items-center gap-2">
+          <div
+            role="alert"
+            className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400 flex items-center gap-2"
+          >
             <FiAlertCircle /> {effectiveError}
           </div>
         )}

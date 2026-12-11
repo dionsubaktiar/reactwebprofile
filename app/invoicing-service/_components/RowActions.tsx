@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { FiMoreVertical } from "react-icons/fi";
 import type { ReactNode } from "react";
+import useClickOutside from "./useClickOutside";
 
 export interface RowActionItem {
   label: string;
@@ -22,9 +23,9 @@ interface RowActionsProps {
 }
 
 /**
- * Menu aksi baris tabel (kebab): menutup saat klik di luar atau Escape,
- * `aria-expanded` untuk screen reader. Item hapus dirender merah dan
- * dipisah dari item biasa.
+ * Menu aksi baris tabel (kebab): menutup saat klik di luar atau Escape
+ * (hook `useClickOutside`, Hari 24), `aria-expanded` untuk screen reader.
+ * Item hapus dirender merah dan dipisah dari item biasa.
  */
 export default function RowActions({
   items,
@@ -38,6 +39,10 @@ export default function RowActions({
   } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  const close = useCallback(() => setOpen(false), []);
+  // Tutup saat klik di luar / Escape (Hari 24: hook bersama).
+  useClickOutside(ref, close, open);
 
   useEffect(() => {
     if (!open) return;
@@ -53,22 +58,10 @@ export default function RowActions({
       });
     };
     updatePos();
-    const onPointerDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
     const onScrollOrResize = () => setOpen(false);
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
     window.addEventListener("scroll", onScrollOrResize, true);
     window.addEventListener("resize", onScrollOrResize);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("scroll", onScrollOrResize, true);
       window.removeEventListener("resize", onScrollOrResize);
     };
@@ -89,7 +82,6 @@ export default function RowActions({
         {item.label}
       </>
     );
-    const close = () => setOpen(false);
     if (item.href) {
       return (
         <Link

@@ -6,11 +6,21 @@ import apiClient from "@/app/lib/api";
 import type { Customer } from "@/app/lib/types";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { FiArrowLeft, FiEdit2, FiBriefcase, FiMapPin, FiUser, FiPhone, FiCheckCircle, FiAlertCircle } from "react-icons/fi";
+import {
+  FiArrowLeft,
+  FiEdit2,
+  FiBriefcase,
+  FiMapPin,
+  FiUser,
+  FiPhone,
+  FiCheckCircle,
+  FiAlertCircle,
+} from "react-icons/fi";
 
 const inputClass =
   "w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-sky-500 transition";
-const labelClass = "block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5";
+const labelClass =
+  "block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5";
 
 function CustomerEditForm() {
   const router = useRouter();
@@ -29,7 +39,9 @@ function CustomerEditForm() {
     let isMounted = true;
     const fetchCustomer = async () => {
       try {
-        const response = await apiClient.get(`/customer/${id}`, { timeout: 3500 });
+        const response = await apiClient.get(`/customer/${id}`, {
+          timeout: 3500,
+        });
         if (isMounted) {
           if (response.data?.data) {
             setCustomer(response.data.data);
@@ -39,7 +51,10 @@ function CustomerEditForm() {
         }
       } catch (error) {
         console.error("Error fetching customer data:", error);
-        if (isMounted) setErrorMessage("Gagal memuat data pelanggan. Coba muat ulang halaman.");
+        if (isMounted)
+          setErrorMessage(
+            "Gagal memuat data pelanggan. Coba muat ulang halaman.",
+          );
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -51,10 +66,12 @@ function CustomerEditForm() {
     };
   }, [hasValidId, id]);
 
-  const effectiveError = !hasValidId ? "ID pelanggan tidak ditemukan di URL." : errorMessage;
+  const effectiveError = !hasValidId
+    ? "ID pelanggan tidak ditemukan di URL."
+    : errorMessage;
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
     setCustomer((prev) => (prev ? { ...prev, [name]: value } : prev));
@@ -79,7 +96,9 @@ function CustomerEditForm() {
       }, 1200);
     } catch {
       // Jangan klaim tersimpan bila request gagal — tampilkan error yang terlihat.
-      setErrorMessage("Gagal menyimpan perubahan. Periksa koneksi atau data isian, lalu coba lagi.");
+      setErrorMessage(
+        "Gagal menyimpan perubahan. Periksa koneksi atau data isian, lalu coba lagi.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -95,22 +114,30 @@ function CustomerEditForm() {
           <FiArrowLeft /> Kembali ke Daftar Pelanggan
         </Link>
         <h1 className="text-2xl font-bold tracking-tight mt-2 flex items-center gap-2">
-          <FiEdit2 className="text-sky-600 dark:text-sky-400" /> Edit Data Pelanggan {id ? `#${id}` : ""}
+          <FiEdit2 className="text-sky-600 dark:text-sky-400" /> Edit Data
+          Pelanggan {id ? `#${id}` : ""}
         </h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-          Perbarui rincian operasional, kontak PIC, dan alamat penagihan pelanggan.
+          Perbarui rincian operasional, kontak PIC, dan alamat penagihan
+          pelanggan.
         </p>
       </div>
 
       {successMessage && (
-        <div className="mb-6 p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 text-xs flex items-center gap-2">
+        <div
+          role="status"
+          className="mb-6 p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 text-xs flex items-center gap-2"
+        >
           <FiCheckCircle className="text-lg shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
 
       {effectiveError && (
-        <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
+        <div
+          role="alert"
+          className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2"
+        >
           <FiAlertCircle className="text-lg shrink-0" />
           <span>{effectiveError}</span>
         </div>
@@ -123,14 +150,22 @@ function CustomerEditForm() {
         </div>
       ) : !customer ? (
         <div className="p-12 text-center text-sm text-zinc-500">
-          {effectiveError ? "Data pelanggan tidak dapat ditampilkan." : "Tidak ada data pelanggan untuk diedit."}{" "}
-          <Link href="/invoicing-service/customers" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+          {effectiveError
+            ? "Data pelanggan tidak dapat ditampilkan."
+            : "Tidak ada data pelanggan untuk diedit."}{" "}
+          <Link
+            href="/invoicing-service/customers"
+            className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+          >
             Kembali ke daftar pelanggan
           </Link>
           .
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-5 shadow-sm">
+        <form
+          onSubmit={handleSubmit}
+          className="p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-5 shadow-sm"
+        >
           <div>
             <label htmlFor="nama_perusahaan" className={labelClass}>
               Nama Perusahaan
@@ -230,7 +265,13 @@ export default function EditCustomerPage() {
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 transition-colors pb-16">
       <SubPageHeader title="Edit Pelanggan" />
-      <Suspense fallback={<div className="p-8 text-center text-sm text-zinc-500">Loading form...</div>}>
+      <Suspense
+        fallback={
+          <div className="p-8 text-center text-sm text-zinc-500">
+            Loading form...
+          </div>
+        }
+      >
         <CustomerEditForm />
       </Suspense>
     </div>
