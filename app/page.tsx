@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Navbar from "./components/Navbar";
 import EnhancedHero from "./components/EnhancedHero";
 import SkillsSection from "./components/SkillsSection";
@@ -7,6 +8,12 @@ import MiniPlayground from "./components/MiniPlayground";
 import ClientsSection from "./components/ClientsSection";
 import ActivityLogSection from "./components/ActivityLogSection";
 import AboutSection from "./components/AboutSection";
+
+export const metadata: Metadata = {
+  title: "Dion Subaktiar — Software Engineer",
+  description:
+    "Portfolio Dion Subaktiar: pengalaman, proyek, dan sandbox interaktif — termasuk Invoicing & Billing, Simulasi Cicilan, dan Auth CRUD.",
+};
 
 export default function Home() {
   return (
