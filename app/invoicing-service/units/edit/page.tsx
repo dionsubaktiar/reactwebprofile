@@ -6,8 +6,15 @@ import type { ApiResponse, Unit, Customer } from "@/app/lib/types";
 import { useRouter, useSearchParams } from "next/navigation";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import Link from "next/link";
-import { FiArrowLeft, FiTruck, FiAlertCircle } from "react-icons/fi";
+import {
+  FiArrowLeft,
+  FiTruck,
+  FiAlertCircle,
+  FiRefreshCw,
+} from "react-icons/fi";
 import FormField, { formControlClass } from "../../_components/FormField";
+import ErrorState from "../../_components/ErrorState";
+import LoadingState from "../../_components/LoadingState";
 
 const UnitEditPage = () => {
   const router = useRouter();
@@ -18,47 +25,70 @@ const UnitEditPage = () => {
   const [formData, setFormData] = useState<Unit | null>(null);
   const [isLoading, setIsLoading] = useState(hasValidId);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [customersError, setCustomersError] = useState<string | null>(null);
+  const [customersNonce, setCustomersNonce] = useState(0);
+  const [unitNonce, setUnitNonce] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  /**
+   * Dropdown customer (Hari 23): kegagalan fetch tidak lagi hanya
+   * `console.error` — dropdown customer yang kosong kini dijelaskan
+   * lewat peringatan yang terlihat + tombol muat ulang.
+   */
   useEffect(() => {
-    apiClient
-      .get<ApiResponse<Customer>>("/getcustomer")
-      .then((response) => setCustomers(response.data.data.data))
-      .catch((error) => console.error("Error fetching customers:", error));
-  }, []);
+    const loadCustomers = async () => {
+      setCustomersError(null);
+      try {
+        const response =
+          await apiClient.get<ApiResponse<Customer>>("/getcustomer");
+        setCustomers(response.data.data.data);
+      } catch {
+        setCustomersError(
+          "Daftar customer gagal dimuat — pilihan customer mungkin kosong.",
+        );
+      }
+    };
+    loadCustomers();
+  }, [customersNonce]);
+
   useEffect(() => {
     if (!hasValidId || !id) return;
     let isMounted = true;
-    apiClient
-      .get(`/unit/${id}`)
-      .then((response) => {
+    const loadUnit = async () => {
+      setIsLoading(true);
+      setLoadError(null);
+      try {
+        const response = await apiClient.get(`/unit/${id}`);
         if (!isMounted) return;
         if (response.data?.data) {
           setFormData(response.data.data);
         } else {
           setLoadError("Unit tidak ditemukan.");
         }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setLoadError("Gagal memuat data unit. Periksa ID atau muat ulang halaman.");
-        }
-      })
-      .finally(() => {
+      } catch {
+        if (!isMounted) return;
+        setLoadError(
+          "Gagal memuat data unit. Periksa ID atau muat ulang halaman.",
+        );
+      } finally {
         if (isMounted) setIsLoading(false);
-      });
+      }
+    };
+    loadUnit();
     return () => {
       isMounted = false;
     };
-  }, [hasValidId, id]);
+  }, [hasValidId, id, unitNonce]);
 
   const effectiveLoading = hasValidId && isLoading;
-  const effectiveLoadError = !hasValidId ? "ID unit tidak ditemukan di URL." : loadError;
+  const effectiveLoadError = !hasValidId
+    ? "ID unit tidak ditemukan di URL."
+    : loadError;
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { id, type, value } = e.target;
     const checked = (e.target as HTMLInputElement).checked;
@@ -71,10 +101,10 @@ const UnitEditPage = () => {
               type === "checkbox"
                 ? checked
                 : id === "id_customer"
-                ? Number(value)
-                : value,
+                  ? Number(value)
+                  : value,
           }
-        : null
+        : null,
     );
   };
 
@@ -101,10 +131,7 @@ const UnitEditPage = () => {
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 transition-colors pb-16">
         <SubPageHeader title="Edit Data Unit" />
         <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-          <div className="p-16 text-center text-sm text-zinc-500 flex flex-col items-center justify-center gap-3">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-            Memuat data unit...
-          </div>
+          <LoadingState text="Memuat data unit..." />
         </main>
       </div>
     );
@@ -114,18 +141,12 @@ const UnitEditPage = () => {
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 transition-colors pb-16">
         <SubPageHeader title="Edit Data Unit" />
         <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-          <div className="p-16 text-center text-sm text-zinc-500 flex flex-col items-center justify-center gap-2">
-            <FiAlertCircle size={28} className="text-zinc-400" />
-            <p className="font-semibold text-zinc-700 dark:text-zinc-300">
-              {effectiveLoadError ?? "Unit tidak ditemukan."}
-            </p>
-            <Link
-              href="/invoicing-service/units"
-              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition"
-            >
-              <FiArrowLeft /> Kembali ke Daftar Unit
-            </Link>
-          </div>
+          <ErrorState
+            message={effectiveLoadError ?? "Unit tidak ditemukan."}
+            onRetry={hasValidId ? () => setUnitNonce((n) => n + 1) : undefined}
+            backHref="/invoicing-service/units"
+            backLabel="Kembali ke Daftar Unit"
+          />
         </main>
       </div>
     );
@@ -143,7 +164,8 @@ const UnitEditPage = () => {
             <FiArrowLeft /> Kembali ke Daftar Unit
           </Link>
           <h1 className="text-2xl font-bold tracking-tight mt-2 flex items-center gap-2">
-            <FiTruck className="text-indigo-600 dark:text-emerald-500" /> Edit Unit {formData.nopol}
+            <FiTruck className="text-indigo-600 dark:text-emerald-500" /> Edit
+            Unit {formData.nopol}
           </h1>
         </div>
 
@@ -155,6 +177,23 @@ const UnitEditPage = () => {
         {errorMessage && (
           <div className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400 flex items-center gap-2">
             <FiAlertCircle /> {errorMessage}
+          </div>
+        )}
+        {customersError && (
+          <div
+            role="alert"
+            className="mb-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-700 dark:text-amber-400 flex flex-wrap items-center gap-3"
+          >
+            <span className="flex items-center gap-2">
+              <FiAlertCircle /> {customersError}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCustomersNonce((n) => n + 1)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition"
+            >
+              <FiRefreshCw /> Muat ulang pilihan
+            </button>
           </div>
         )}
 

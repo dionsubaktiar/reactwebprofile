@@ -18,6 +18,8 @@ import {
   FiBriefcase,
   FiEye,
   FiDownload,
+  FiAlertCircle,
+  FiRefreshCw,
 } from "react-icons/fi";
 import {
   CUSTOMER_CSV_HEADERS,
@@ -112,11 +114,16 @@ export default function CustomerPage() {
   // Export CSV (Hari 9).
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  // Muat ulang list (Hari 23): gagal fetch tidak lagi diam-diam jatuh
+  // ke data contoh — pengguna diberi tahu dan bisa mencoba lagi.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
     const fetchCompanies = async (page = 1) => {
       setIsLoading(true);
+      setLoadError(null);
       try {
         const response = await apiClient.get(`/customer?page=${page}`, {
           timeout: 3500,
@@ -133,6 +140,9 @@ export default function CustomerPage() {
       } catch {
         if (isMounted) {
           setDataSource("demo");
+          setLoadError(
+            "Gagal memuat data pelanggan dari server — menampilkan data contoh.",
+          );
         }
       } finally {
         if (isMounted) {
@@ -146,7 +156,7 @@ export default function CustomerPage() {
     return () => {
       isMounted = false;
     };
-  }, [currentPage]);
+  }, [currentPage, reloadNonce]);
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -352,6 +362,24 @@ export default function CustomerPage() {
             className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400"
           >
             {exportError}
+          </div>
+        )}
+
+        {loadError && (
+          <div
+            role="alert"
+            className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-700 dark:text-amber-400 flex flex-wrap items-center gap-3"
+          >
+            <span className="flex items-center gap-2">
+              <FiAlertCircle /> {loadError}
+            </span>
+            <button
+              type="button"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition"
+            >
+              <FiRefreshCw /> Coba lagi
+            </button>
           </div>
         )}
 
