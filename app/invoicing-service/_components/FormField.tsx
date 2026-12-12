@@ -46,7 +46,9 @@ export default function FormField({
         <p className="text-xs text-zinc-400 mt-1">{hint}</p>
       ) : null}
       {error ? (
-        <p className="text-xs text-red-600 dark:text-red-400 mt-1">{error}</p>
+        <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1">
+          {error}
+        </p>
       ) : null}
     </div>
   );

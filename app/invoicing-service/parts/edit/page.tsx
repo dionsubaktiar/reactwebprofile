@@ -36,7 +36,9 @@ const EditPartPage = () => {
         }
       } catch {
         if (isMounted) {
-          setErrorMessage("Gagal memuat data suku cadang. Periksa ID atau muat ulang halaman.");
+          setErrorMessage(
+            "Gagal memuat data suku cadang. Periksa ID atau muat ulang halaman.",
+          );
         }
       } finally {
         if (isMounted) setIsLoading(false);
@@ -49,7 +51,9 @@ const EditPartPage = () => {
     };
   }, [hasValidId, id]);
 
-  const effectiveError = !hasValidId ? "ID suku cadang tidak ditemukan di URL." : errorMessage;
+  const effectiveError = !hasValidId
+    ? "ID suku cadang tidak ditemukan di URL."
+    : errorMessage;
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -101,12 +105,18 @@ const EditPartPage = () => {
         </div>
 
         {successMessage && (
-          <div className="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-600 dark:text-indigo-400">
+          <div
+            role="status"
+            className="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-600 dark:text-indigo-400"
+          >
             {successMessage}
           </div>
         )}
         {effectiveError && (
-          <div className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400 flex items-center gap-2">
+          <div
+            role="alert"
+            className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400 flex items-center gap-2"
+          >
             <FiAlertCircle /> {effectiveError}
           </div>
         )}

@@ -74,7 +74,10 @@ const CreateKonsumenPage = () => {
           </div>
 
           {error && (
-            <div className="mt-4 rounded-xl bg-rose-50 p-4 text-xs font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+            <div
+              role="alert"
+              className="mt-4 rounded-xl bg-rose-50 p-4 text-xs font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+            >
               {error}
             </div>
           )}

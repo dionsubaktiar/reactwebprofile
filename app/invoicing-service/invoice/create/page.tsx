@@ -107,7 +107,9 @@ const CreateInvoicePage = () => {
       setSuccessMessage("Invoice berhasil dibuat!");
       router.push("/invoicing-service");
     } catch (error) {
-      setErrorMessage("Gagal membuat invoice. Periksa data isian lalu coba lagi.");
+      setErrorMessage(
+        "Gagal membuat invoice. Periksa data isian lalu coba lagi.",
+      );
       console.error("Error submitting form:", error);
     } finally {
       setIsSubmitting(false);
@@ -136,12 +138,18 @@ const CreateInvoicePage = () => {
         </div>
 
         {successMessage && (
-          <div className="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-600 dark:text-indigo-400">
+          <div
+            role="status"
+            className="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-600 dark:text-indigo-400"
+          >
             {successMessage}
           </div>
         )}
         {errorMessage && (
-          <div className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400">
+          <div
+            role="alert"
+            className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400"
+          >
             {errorMessage}
           </div>
         )}

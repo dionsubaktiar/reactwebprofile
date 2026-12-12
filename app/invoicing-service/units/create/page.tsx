@@ -38,7 +38,7 @@ const UnitCreatePage = () => {
   }, []);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { id, type, value } = e.target;
     const checked = (e.target as HTMLInputElement).checked; // Type assertion
@@ -76,20 +76,28 @@ const UnitCreatePage = () => {
             <FiArrowLeft /> Kembali ke Daftar Unit
           </Link>
           <h1 className="text-2xl font-bold tracking-tight mt-2 flex items-center gap-2">
-            <FiTruck className="text-indigo-600 dark:text-emerald-500" /> Form Tambah Unit Armada
+            <FiTruck className="text-indigo-600 dark:text-emerald-500" /> Form
+            Tambah Unit Armada
           </h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Daftarkan unit truk baru beserta data pemilik dan jatuh tempo surat-suratnya.
+            Daftarkan unit truk baru beserta data pemilik dan jatuh tempo
+            surat-suratnya.
           </p>
         </div>
 
         {successMessage && (
-          <div className="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-600 dark:text-indigo-400">
+          <div
+            role="status"
+            className="mb-4 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm text-indigo-600 dark:text-indigo-400"
+          >
             {successMessage}
           </div>
         )}
         {errorMessage && (
-          <div className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400">
+          <div
+            role="alert"
+            className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm text-red-600 dark:text-red-400"
+          >
             {errorMessage}
           </div>
         )}
