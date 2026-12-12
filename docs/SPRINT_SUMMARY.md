@@ -569,3 +569,26 @@
   - `ConfirmDialog` (HeadlessUI `Dialog`) sudah menangani Escape, klik di luar, dan focus trap sendiri — tidak diubah hari ini.
 - **PR Hari 12–23 — dependensi Hari 24:** cek live GitHub di run ini: main masih di `a95b816`; PR open #8 (Hermes) + #22–#34 (rantai Hari 12–23). PR Hari 24 direncanakan ke `day-23-loading-error-boundary` (PR #34) — retry push + PR dicoba setelah kode Hari 24 selesai, hasilnya dicatat di laporan run `hari-24.md`.
 - **Keputusan Dion yang masih ditunggu:** (1) tutup PR #8 (Hermes, isinya sudah tidak relevan — main sudah jauh di depan); (2) merge rantai Hari 12–24 begitu terbentuk, atau beri tahu bila urutannya mau diubah; (3) format repo menyeluruh (`chore: format`) setelah rantai PR beres, atau tidak; (4) setujui/tolak default Hari 16 — akun user biasa `user@orbiz.com` / `user123` dan aturan "bukan admin = user" (bisa diubah sebelum merge lewat PR); (5) putuskan kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2 — sebelum atau selama migrasi Laravel; (6) tambah langkah grep penegak Hari 18 ke `.github/workflows/ci.yml` lewat browser (file workflow tidak bisa di-push lewat integrasi).
+
+---
+
+## Hari 25 — Testing lebih luas 1: logika bisnis (12 Des 2026)
+
+- **Branch/PR:** `day-25-testing-logika-bisnis` → `day-24-aksesibilitas` (branch Hari 24 sudah ter-push, PR-nya belum terbentuk — retry pembuatan PR Hari 24 dicoba di run ini; PR Hari 23 #34 masih open). Dikerjakan di atas branch Hari 24, sesuai aturan body.
+- **Koreksi cakupan vs roadmap:** sebagian besar yang diminta roadmap ternyata SUDAH teruji sejak hari-hari sebelumnya — transisi status invoice/SPK (`invoice-status.test.ts` + `validate.test.ts`), `paginate()`/`getByIdOr404()` termasuk halaman kosong dan id tidak ada (`store.test.ts`), dan laporan per periode (`laporan.test.ts`). Yang masih belum dan dikerjakan hari ini:
+  - Ringkasan per-customer (Hari 6) masih `useMemo` inline di `customers/view` dan belum teruji — diekstrak ke `app/lib/customer-summary.ts` (`summarizeCustomerInvoices`, logika sama persis) dan dipakai halaman itu.
+  - Form Unit: `units/create` dan `units/edit` menulis `handleChange` sendiri-sendiri dan tidak konsisten — edit mengonversi `id_customer` ke `Number`, create membiarkannya string dari `<select>` (padahal `Unit.id_customer: number` dan filter di `customers/view` memakai `===`). Kini satu helper `app/lib/unit-form.ts` (`applyUnitFieldChange` + `validateUnitForm`: nopol wajib, customer wajib dipilih) dipakai kedua halaman; validasi jalan sebelum submit dan pesannya tampil di banner error yang sudah ada.
+  - Form Customer: validasi hanya atribut `required` HTML (nama berisi spasi saja lolos). Kini `app/lib/customer-form.ts` (`validateCustomerForm`, cermin `validateCustomer` server) dipakai `customers/create` dan `customers/edit`.
+  - Belum ada test level route handler untuk bug P0 AUDIT — kini `app/api/__tests__/p0-regression.test.ts` (5 test): create → GET → PUT benar-benar tersimpan (GET melihat nama baru) → DELETE → GET 404; GET/PUT/DELETE id tidak ada = 404 (bukan data orang lain); POST tidak valid = 400; login kredensial salah = 401 tanpa token, kosong = 400. Test membuat customer-nya sendiri lalu menghapusnya.
+  - Test baru lain: `customer-summary.test.ts` (3), `unit-form.test.ts` (8), `customer-form.test.ts` (2) — total 18 test baru.
+- **Verifikasi:**
+  - `npx tsc --noEmit`: bersih.
+  - `npm test`: **211/211 PASS** (31 file; 193 lama + 18 baru).
+  - Uji negatif sesuai roadmap: bug P0 fallback item pertama dikembalikan sementara ke `getByIdOr404` — **4 test merah** (`store.test.ts` + `p0-regression.test.ts`), lalu mutasi dibatalkan dan file kembali bersih (`git diff` kosong). Bug P0 itu tidak bisa kembali diam-diam.
+  - `npm run lint`: exit 0 — 0 error, 0 warning. `npm run build`: sukses (exit 0).
+  - Prettier: hanya file yang disentuh Hari 25 yang diformat (termasuk drift format pra-Hari-25 di `customers/create` — format saja, tanpa perubahan logika).
+- **Catatan jujur:**
+  - Target hari ini bukan angka coverage — tidak ada laporan coverage yang dibuat/diklaim.
+  - Test P0 level route baru mencakup resource customer + login; resource lain (part/unit/invoice/packages) memakai helper store + validator yang sama dan sudah teruji di level helper, tapi belum di level route satu per satu.
+  - Validasi form client-side sengaja hanya mencerminkan aturan server + field `required` UI yang sudah ada — tidak ada aturan baru yang dikarang (mis. format kontak).
+- **Keputusan Dion yang masih ditunggu:** sama seperti Hari 24 — (1) tutup PR #8 (Hermes); (2) merge rantai Hari 12–25 begitu terbentuk, dari bawah; (3) format repo menyeluruh setelah rantai beres, atau tidak; (4) setujui/tolak default Hari 16 (akun user biasa + aturan "bukan admin = user"); (5) kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2; (6) langkah grep penegak Hari 18 ke `ci.yml` lewat browser.

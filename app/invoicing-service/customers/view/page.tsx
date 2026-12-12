@@ -6,6 +6,7 @@ import { useAuth } from "@/app/context/authContext";
 import { canManage } from "@/app/lib/roles";
 import type { ApiResponse, Customer, Invoice, Unit } from "@/app/lib/types";
 import { formatDateId, formatIDR } from "@/app/lib/format";
+import { summarizeCustomerInvoices } from "@/app/lib/customer-summary";
 import StatusBadge from "../../_components/StatusBadge";
 import KpiCard from "../../_components/KpiCard";
 import Link from "next/link";
@@ -104,17 +105,10 @@ function CustomerDetail() {
    * dimuat di halaman ini (`/invoice?per_page=100`), bukan hardcode.
    * Tunggakan = total nilai invoice yang statusnya masih Pending.
    */
-  const summary = useMemo(() => {
-    const totalInvoice = invoices.length;
-    const totalNilai = invoices.reduce((acc, inv) => acc + (inv.harga || 0), 0);
-    const lunasCount = invoices.filter(
-      (inv) => inv.status_invoice === "Lunas",
-    ).length;
-    const tunggakan = invoices
-      .filter((inv) => inv.status_invoice === "Pending")
-      .reduce((acc, inv) => acc + (inv.harga || 0), 0);
-    return { totalInvoice, totalNilai, lunasCount, tunggakan };
-  }, [invoices]);
+  const summary = useMemo(
+    () => summarizeCustomerInvoices(invoices),
+    [invoices],
+  );
 
   const effectiveLoading = hasValidId && isLoading;
   const effectiveError = !hasValidId ? "ID pelanggan tidak valid." : error;

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FiArrowLeft, FiTruck, FiPlus } from "react-icons/fi";
 import FormField, { formControlClass } from "../../_components/FormField";
+import { applyUnitFieldChange, validateUnitForm } from "@/app/lib/unit-form";
 
 const UnitCreatePage = () => {
   const [formData, setFormData] = useState({
@@ -40,13 +41,20 @@ const UnitCreatePage = () => {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
-    const { id, type, value } = e.target;
-    const checked = (e.target as HTMLInputElement).checked; // Type assertion
-    setFormData({ ...formData, [id]: type === "checkbox" ? checked : value });
+    const { id, value } = e.target;
+    const checked = (e.target as HTMLInputElement).checked;
+    // Helper bersama (Hari 25): id_customer jadi Number seperti di edit.
+    setFormData((prev) => applyUnitFieldChange(prev, id, value, checked));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validationError = validateUnitForm(formData);
+    if (validationError) {
+      setSuccessMessage(null);
+      setErrorMessage(validationError);
+      return;
+    }
     setIsSubmitting(true);
     setSuccessMessage(null);
     setErrorMessage(null);

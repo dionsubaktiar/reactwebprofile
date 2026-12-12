@@ -3,13 +3,23 @@
 import { useState } from "react";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import apiClient from "@/app/lib/api";
+import { validateCustomerForm } from "@/app/lib/customer-form";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { FiArrowLeft, FiPlus, FiBriefcase, FiMapPin, FiUser, FiPhone, FiAlertCircle } from "react-icons/fi";
+import {
+  FiArrowLeft,
+  FiPlus,
+  FiBriefcase,
+  FiMapPin,
+  FiUser,
+  FiPhone,
+  FiAlertCircle,
+} from "react-icons/fi";
 
 const inputClass =
   "w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition";
-const labelClass = "block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5";
+const labelClass =
+  "block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5";
 
 export default function CreateCustomerPage() {
   const [nama_perusahaan, setNamaPerusahaan] = useState("");
@@ -22,6 +32,11 @@ export default function CreateCustomerPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const validationError = validateCustomerForm({ nama_perusahaan });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
 
@@ -38,7 +53,9 @@ export default function CreateCustomerPage() {
     } catch (err) {
       console.error("Error creating customer:", err);
       // Jangan redirect seolah berhasil — tampilkan error yang terlihat.
-      setError("Gagal menyimpan pelanggan. Periksa koneksi atau data isian, lalu coba lagi.");
+      setError(
+        "Gagal menyimpan pelanggan. Periksa koneksi atau data isian, lalu coba lagi.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -57,10 +74,12 @@ export default function CreateCustomerPage() {
             <FiArrowLeft /> Kembali ke Daftar Pelanggan
           </Link>
           <h1 className="text-2xl font-bold tracking-tight mt-2 flex items-center gap-2">
-            <FiBriefcase className="text-indigo-600 dark:text-emerald-500" /> Form Tambah Data Mitra
+            <FiBriefcase className="text-indigo-600 dark:text-emerald-500" />{" "}
+            Form Tambah Data Mitra
           </h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Lengkapi data legal dan operasional pelanggan baru untuk integrasi faktur &amp; SPK.
+            Lengkapi data legal dan operasional pelanggan baru untuk integrasi
+            faktur &amp; SPK.
           </p>
         </div>
 
@@ -71,7 +90,10 @@ export default function CreateCustomerPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-5 shadow-sm">
+        <form
+          onSubmit={handleSubmit}
+          className="p-6 rounded-2xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-5 shadow-sm"
+        >
           <div>
             <label htmlFor="nama_perusahaan" className={labelClass}>
               Nama Perusahaan / Entitas
