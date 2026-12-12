@@ -15,6 +15,7 @@ import {
 import FormField, { formControlClass } from "../../_components/FormField";
 import ErrorState from "../../_components/ErrorState";
 import LoadingState from "../../_components/LoadingState";
+import { applyUnitFieldChange, validateUnitForm } from "@/app/lib/unit-form";
 
 const UnitEditPage = () => {
   const router = useRouter();
@@ -90,26 +91,25 @@ const UnitEditPage = () => {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
-    const { id, type, value } = e.target;
+    const { id, value } = e.target;
     const checked = (e.target as HTMLInputElement).checked;
 
+    // Helper bersama (Hari 25) — perilaku sama, dipakai juga units/create.
     setFormData((prev) =>
-      prev
-        ? {
-            ...prev,
-            [id]:
-              type === "checkbox"
-                ? checked
-                : id === "id_customer"
-                  ? Number(value)
-                  : value,
-          }
-        : null,
+      prev ? applyUnitFieldChange(prev, id, value, checked) : null,
     );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData) {
+      const validationError = validateUnitForm(formData);
+      if (validationError) {
+        setSuccessMessage(null);
+        setErrorMessage(validationError);
+        return;
+      }
+    }
     setIsSubmitting(true);
     setSuccessMessage(null);
     setErrorMessage(null);

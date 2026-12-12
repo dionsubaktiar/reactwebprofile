@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import SubPageHeader from "@/app/components/SubPageHeader";
 import apiClient from "@/app/lib/api";
 import type { Customer } from "@/app/lib/types";
+import { validateCustomerForm } from "@/app/lib/customer-form";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -80,6 +81,12 @@ function CustomerEditForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customer) return;
+    const validationError = validateCustomerForm(customer);
+    if (validationError) {
+      setSuccessMessage(null);
+      setErrorMessage(validationError);
+      return;
+    }
     setIsSubmitting(true);
     setSuccessMessage(null);
     setErrorMessage(null);
