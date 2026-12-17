@@ -592,3 +592,30 @@
   - Test P0 level route baru mencakup resource customer + login; resource lain (part/unit/invoice/packages) memakai helper store + validator yang sama dan sudah teruji di level helper, tapi belum di level route satu per satu.
   - Validasi form client-side sengaja hanya mencerminkan aturan server + field `required` UI yang sudah ada — tidak ada aturan baru yang dikarang (mis. format kontak).
 - **Keputusan Dion yang masih ditunggu:** sama seperti Hari 24 — (1) tutup PR #8 (Hermes); (2) merge rantai Hari 12–25 begitu terbentuk, dari bawah; (3) format repo menyeluruh setelah rantai beres, atau tidak; (4) setujui/tolak default Hari 16 (akun user biasa + aturan "bukan admin = user"); (5) kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2; (6) langkah grep penegak Hari 18 ke `ci.yml` lewat browser.
+
+---
+
+## Hari 26 — Testing 2: E2E smoke (13 Des 2026)
+
+- **Branch/PR:** `day-26-e2e-smoke` → `day-25-testing-logika-bisnis` (PR Hari 25 #36 masih open — belum di-merge). Dikerjakan di atas branch Hari 25, sesuai aturan body.
+- **Pilihan alat (roadmap meminta pilih satu dan catat alasannya):** skrip smoke berbasis `fetch` bawaan Node (`scripts/e2e-smoke.mjs`, `npm run test:e2e`), BUKAN Playwright. Alasan: repo belum punya dependensi browser automation sama sekali; lima alur roadmap semuanya bisa dibuktikan lewat HTTP + cookie guard melawan server produksi yang benar-benar berjalan, tanpa mengunduh browser ratusan MB di CI dan tanpa dependensi baru. Pilihan ini sudah ditawarkan ke Dion di pra-cek 12 Des (rekomendasi A = fetch-based, B = Playwright); belum ada jawaban, jadi rekomendasi A yang jalan — bila Dion mau Playwright, skrip ini tetap berguna sebagai smoke cepat dan Playwright bisa menyusul sebagai lapisan browser.
+- **Yang dikerjakan:**
+  - `scripts/e2e-smoke.mjs` (tanpa dependensi): menunggu server siap sendiri (polling halaman login publik, batas `E2E_WAIT_MS` default 60 detik — tidak perlu `wait-on`), lalu 9 langkah berurutan: server siap → login kredensial salah ditolak 401 tanpa token → login admin demo menerbitkan token berperan admin → dashboard invoicing tanpa cookie diarahkan 307 ke `/auth-crud/login` dan 200 dengan cookie → halaman list parts 200 → buat part baru + baca kembali → buat invoice baru dari part itu (status Pending, total = (harga+jasa)×qty diverifikasi) → ubah status Pending → Lunas + verifikasi terbaca → data uji dibersihkan (DELETE invoice + part; kegagalan cleanup = kegagalan smoke). Kegagalan langkah mana pun menghentikan skrip dengan exit 1 dan pesan berisi status HTTP + cuplikan respons; token tidak pernah dicetak.
+  - `package.json`: skrip `test:e2e`. `README.md`: seksi smoke E2E di perintah verifikasi.
+  - Kredensial default adalah akun demo mock yang terdokumentasi di halaman login (`admin@orbiz.com`/`admin123`), bisa diganti lewat `E2E_EMAIL`/`E2E_PASSWORD`; `BASE_URL` mengganti asal server. Skrip hanya untuk mode mock — ia membuat lalu menghapus data uji.
+- **Verifikasi:**
+  - `npx tsc --noEmit`: bersih. `npm run lint`: exit 0 — 0 error, 0 warning. `npm test`: **211/211 PASS** (31 file, sama seperti Hari 25 — hari ini tidak menambah unit test).
+  - `npm run build`: sukses. Smoke melawan server produksi lokal (`npm start -p 3108`, `BASE_URL=http://localhost:3108 npm run test:e2e`): **9/9 langkah lulus**, server dimatikan setelahnya (port bebas).
+  - Uji negatif: `test:e2e` tanpa server (`E2E_WAIT_MS=1500`) gagal dengan exit 1 dan pesan jelas — bukan lulus palsu.
+  - Prettier: hanya file yang disentuh Hari 26 yang diformat.
+- **Catatan jujur:**
+  - Ini BUKAN uji browser: klik, ketik, dan render visual tidak dibuktikan. Yang dibuktikan adalah server produksi benar-benar jalan ujung ke ujung lewat HTTP — halaman ter-render (200 + guard redirect), API tulis/baca/status bekerja, dan login salah ditolak.
+  - **Smoke belum jalan di GitHub Actions.** Roadmap meminta wiring CI, tetapi `.github/workflows/ci.yml` tidak bisa di-push lewat integrasi GitHub (403 workflow — sama seperti Hari 7/18). Diff siap-tempel untuk Dion (sesi browser/git lokal), tambahkan di akhir steps `ci.yml` sesudah `npm test` — build sudah ada sebelum `npm test`, dan skrip menunggu server sendiri, jadi tidak perlu langkah build kedua maupun `wait-on`:
+
+    ```yaml
+    - name: E2E smoke
+      run: |
+        npm start &
+        npm run test:e2e
+    ```
+- **Keputusan Dion yang masih ditunggu:** sama seperti Hari 25, ditambah wiring smoke Hari 26 ke `ci.yml` di atas (bisa sekalian dengan langkah grep penegak Hari 18 dalam satu edit workflow lewat browser): (1) tutup PR #8 (Hermes); (2) merge rantai Hari 12–26 begitu terbentuk, dari bawah; (3) format repo menyeluruh setelah rantai beres, atau tidak; (4) setujui/tolak default Hari 16 (akun user biasa + aturan "bukan admin = user"); (5) kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2; (6) edit `ci.yml` lewat browser: grep Hari 18 + langkah E2E smoke Hari 26.
