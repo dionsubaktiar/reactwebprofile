@@ -65,6 +65,13 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api
 NEXT_PUBLIC_SANCTUM_URL=http://localhost:8000
 ```
 
+Catatan Hari 30 (17 Des 2026): target backend berikutnya bukan lagi
+Laravel, melainkan **Go di Vercel tanpa hosting baru** (keputusan Dion
+16 Des 2026; scope pertama inti invoicing + auth, database eksternal
+sebagai prasyarat). Mode Laravel di atas dipertahankan sebagai riwayat
+kontrak sampai siklus Go menulis ulang bagian ini — lihat
+`docs/ARCHITECTURE.md` dan backlog di `docs/SPRINT_SUMMARY.md` Hari 30.
+
 Kontrak respons mock adalah `{ message, data: Paginated<T> }` untuk list,
 `{ message, data: T }` untuk single, `404` bila id tidak ada, dan `400`
 bila validasi gagal.
@@ -129,7 +136,7 @@ scripts/
   e2e-smoke.mjs         # Smoke E2E fetch-based (npm run test:e2e)
 docs/
   ARCHITECTURE.md       # Alur data, kontrak API & dua mode, keputusan
-  openapi.yaml          # Kontrak respons lengkap (patokan migrasi Laravel)
+  openapi.yaml          # Kontrak respons lengkap (patokan backend Go)
   SPRINT_SUMMARY.md     # Catatan jujur per hari roadmap 30 hari
 ```
 

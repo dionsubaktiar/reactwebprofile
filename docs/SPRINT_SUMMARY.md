@@ -672,3 +672,107 @@
   - Nama PT Nusantara Trans Sentosa tetap muncul sebagai riwayat kerja/klien dan rute showcase `/nusantaratrans` tetap ada — yang dihapus hanya domain mati dan klaim live-nya, sesuai keputusan Dion.
   - Link Rins Global Logistic yang dipertahankan tidak dicek ulang keaktifannya hari ini; render visual homepage tidak dibuktikan di browser, hanya build hijau.
 - **Keputusan Dion yang masih ditunggu:** sama seperti Hari 28: (1) tutup PR #8 (Hermes); (2) merge rantai Hari 12–29 begitu terbentuk, dari bawah; (3) format repo menyeluruh setelah rantai beres, atau tidak; (4) setujui/tolak default Hari 16 (akun user biasa + aturan "bukan admin = user"); (5) kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2 (sekalian menegakkan aturan validasi Hari 27 di server); (6) edit `ci.yml` lewat browser: grep Hari 18 + langkah E2E smoke Hari 26.
+
+## Hari 30 — Review akhir + backlog berikutnya (17 Des 2026)
+
+- **Branch/PR:** `day-30-review-akhir-backlog-go` → `day-29-domain-mati-docs`
+  (rantai Hari 26–29 di-retry push/PR di run yang sama; PR Hari 25 #36 masih
+  open, jadi seluruh rantai Hari 12–30 bertumpuk dan menunggu merge Dion
+  dari bawah — tidak ada PR yang di-merge tanpa persetujuannya).
+- **Keputusan Dion (16 Des 2026):** siklus berikutnya adalah **backend Go
+  di Vercel, tanpa hosting baru** (menggantikan rencana migrasi Laravel —
+  PHP bukan runtime native Vercel), scope siklus pertama **inti invoicing
+  - auth saja**. Pengajuan-kredit dan endpoint demo menyusul/ditinggal.
+- **Yang dikerjakan:** review akhir + dokumen penutup saja, tanpa perubahan
+  perilaku code. `docs/ARCHITECTURE.md` diberi catatan target Go yang
+  menggantikan bingkai Laravel (bagian Laravel dipertahankan sebagai
+  riwayat kontrak, bukan target aktif), README menunjuk keputusan yang
+  sama, dan seksi ini mencatat checklist + backlog.
+
+### Checklist P0/P1 AUDIT (diverifikasi hari ini)
+
+| Item                                                    | Status | Bukti                                                                                                                                                                                        |
+| ------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Form Part menyimpan (`name` vs `id`)                    | ✅     | `part-form.test.ts`; E2E buat part terbaca kembali                                                                                                                                           |
+| PUT/DELETE mock mengubah store                          | ✅     | `p0-regression.test.ts` create→PUT→DELETE                                                                                                                                                    |
+| GET by-id tidak ada = 404                               | ✅     | `p0-regression.test.ts`, `store.test.ts`                                                                                                                                                     |
+| Login salah ditolak                                     | ✅     | `p0-regression.test.ts`; E2E langkah 2 (401)                                                                                                                                                 |
+| Token key sinkron                                       | ✅     | satu key `access_token` (`app/lib/route-guard.ts`); tidak ada `authToken`/`tokenOrbiz` aktif                                                                                                 |
+| Revamp invoicing tuntas                                 | ✅     | Hari 3–4, 23–24, 27; build hijau                                                                                                                                                             |
+| Tidak ada `confirm()` tersisa                           | ✅     | grep `app/`: hanya komentar di `ConfirmDialog.tsx`                                                                                                                                           |
+| Tidak ada URL backend hardcode di luar `app/lib/api.ts` | ✅*    | `no-hardcoded-urls.test.ts`; *pengecualian jujur: link sosial/proyek (github/gitlab/linkedin/rinsgloballogistic) + fetch demo `pokeapi.co` & `jsonplaceholder.typicode.com` — bukan API base |
+| Tidak ada klaim test palsu                              | ✅     | angka di bawah dari run hari ini; docs stub sudah tidak ada (Hari 29)                                                                                                                        |
+
+### Verifikasi penuh (17 Des 2026)
+
+- Clone utama (branch Hari 30 di atas Hari 29 `5c79e8a`):
+  `npx tsc --noEmit` bersih; `npm run lint` 0 error 0 warning;
+  `npm test` **229/229 PASS** (33 file); `npm run build` sukses;
+  smoke E2E melawan server produksi lokal (port 3110) **9/9 langkah
+  lulus**, server dimatikan, port bebas.
+- **Clone segar** (clone lokal branch Hari 30, `npm install
+--legacy-peer-deps`): install bersih tanpa mengubah lockfile, lalu
+  `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`
+  semuanya hijau. Clone segar dihapus setelah verifikasi.
+- Catatan lingkungan jujur: Node lokal run ini v24.22.1, sedangkan
+  `engines` repo 22.x (npm memberi peringatan EBADENGINE; CI memakai
+  Node 22). Hasil hijau di atas bukan bukti Node 22 lokal — itu bukti CI.
+- Permukaan API saat penutup: 32 file `app/api/**/route.ts`, 58 handler
+  (28 GET, 15 POST, 7 PUT, 8 DELETE).
+
+### Yang selesai / tidak selesai dalam 30 hari
+
+- Selesai: fondasi tipe + kontrak mock, revamp invoicing + pengajuan-
+  kredit, auth + guard + peran, laporan/export/filter/paket/view/
+  aktivitas, quality gates (lint/typecheck/test/CI), aksesibilitas
+  minimum, E2E smoke fetch-based, dokumentasi README/arsitektur/kontrak.
+- Belum selesai / sengaja di luar siklus: backend sungguhan (mock masih
+  in-memory, data hilang saat restart), token httpOnly, RBAC backend,
+  audit trail permanen, React Query/Zod, Playwright, format Prettier
+  menyeluruh, wiring smoke+grep ke `ci.yml` (file workflow tidak bisa
+  di-push lewat integrasi GitHub), dan merge rantai PR Hari 12–30
+  (keputusan Dion).
+
+### Backlog siklus berikutnya — backend Go di Vercel (inti invoicing + auth)
+
+Prasyarat, bukan tambahan belakangan:
+
+1. **Database eksternal** (mis. Neon Postgres): fungsi Go di Vercel
+   stateless, mock in-memory (`app/api/_store.ts`) tidak bisa dibawa.
+   Skema + migrasi untuk customer, unit, part, packages, invoice
+   (+ item part), aktivitas, user/peran.
+2. **Spike runtime Go Vercel** (masih beta): buktikan routing `/api/*`
+   ke backend Go dalam project yang sama dengan Next.js tanpa bentrok
+   route handler `app/api/*`, satu domain, tanpa hosting baru.
+
+Scope siklus pertama (keputusan Dion 16 Des — jangan janji 58 handler):
+
+3. **Auth:** login/me/register + peran admin/user di backend, token
+   sungguhan (target httpOnly cookie), guard tetap konsisten.
+   Endpoint: `orbiz/login`, `orbiz/me`, `me`, `register`,
+   `sanctum/csrf-cookie` (dinilai ulang — konsep Sanctum tidak dibawa
+   ke Go), `users`.
+4. **Inti invoicing:** `customer`, `unit`, `part`, `invoice`,
+   `packages`, `aktivitas` (+ alias `getcustomer`/`getparts`/`getunit`
+   diputuskan: dipertahankan atau dihapus), mengikuti kontrak
+   `docs/openapi.yaml` (`{message,data}`, 404, 400) dan transisi status
+   Hari 6. Cutover per resource, E2E smoke tetap hijau tiap langkah.
+5. **Reframe dokumen:** `docs/ARCHITECTURE.md` + README + server URL
+   `openapi.yaml` dari bingkai Laravel ke Go (catatan penutup Hari 30
+   baru penanda; penulisan ulang penuh ikut siklus Go).
+
+Menyusul / di luar siklus pertama:
+
+6. Pengajuan-kredit (`pinjaman`, `kendaraan`, `konsumen`): penyeragaman
+   amplop respons + validasi server (NIK/email/tanggal/DP Hari 27) +
+   cek token POST, baru migrasi Go.
+7. Endpoint demo (`article`, `books`, `bcaregister`): dimigrasi belakangan
+   atau ditinggal — keputusan Dion saat siklus berjalan.
+8. Sisa polish: edit `ci.yml` lewat browser Dion (grep Hari 18 + smoke
+   Hari 26), Playwright bila diinginkan, format Prettier menyeluruh,
+   audit kontras + uji keyboard browser (sisa Hari 24), tutup PR #8.
+
+- **Keputusan Dion yang masih ditunggu:** (1) merge rantai Hari 12–30
+  dari bawah begitu PR 26–30 terbentuk; (2) tutup PR #8 (Hermes);
+  (3) edit `ci.yml` lewat browser; (4) default akun user Hari 16;
+  (5) kapan siklus Go dimulai + pilihan database eksternal.
