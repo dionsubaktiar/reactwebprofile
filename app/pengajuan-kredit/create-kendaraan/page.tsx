@@ -3,7 +3,11 @@
 import { useState } from "react";
 import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
 import { formatIDR } from "@/app/lib/format";
+import { validateKendaraanForm } from "@/app/lib/pengajuan-form";
 import SubPageHeader from "@/app/components/SubPageHeader";
+import FormField, {
+  formControlClass,
+} from "@/app/invoicing-service/_components/FormField";
 import { useRouter } from "next/navigation";
 import { FiTruck } from "react-icons/fi";
 
@@ -43,11 +47,23 @@ const CreateKendaraanPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const payload: FormData = {
+      merk_kendaraan: formData.merk_kendaraan.trim(),
+      model_kendaraan: formData.model_kendaraan.trim(),
+      warna_kendaraan: formData.warna_kendaraan.trim(),
+      harga_kendaraan: formData.harga_kendaraan,
+      dealer: formData.dealer.trim(),
+    };
+    const validationError = validateKendaraanForm(payload);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
     try {
       await fetchCsrfCookie();
-      await apiClient.post("/kendaraan", formData);
+      await apiClient.post("/kendaraan", payload);
       router.push("/pengajuan-kredit");
     } catch (err) {
       if (isAxiosError(err) && err.response?.data?.message) {
@@ -63,7 +79,7 @@ const CreateKendaraanPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans antialiased">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans antialiased">
       <SubPageHeader
         title="Registrasi Unit Kendaraan"
         subtitle="Daftarkan armada kendaraan baru ke katalog leasing"
@@ -71,16 +87,16 @@ const CreateKendaraanPage = () => {
       />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
-          <div className="flex items-center gap-3 pb-5 border-b border-slate-100 dark:border-zinc-800">
+        <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
+          <div className="flex items-center gap-3 pb-5 border-b border-zinc-100 dark:border-zinc-800">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
               <FiTruck className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-white">
                 Spesifikasi &amp; Dealer
               </h2>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Lengkapi rincian merk, tipe, warna, dan harga OTR
               </p>
             </div>
@@ -97,31 +113,23 @@ const CreateKendaraanPage = () => {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="dealer"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Nama Dealer
-                </label>
+              <FormField label="Nama Dealer" htmlFor="dealer" required>
                 <input
                   type="text"
                   id="dealer"
                   name="dealer"
                   value={formData.dealer}
                   onChange={handleInputChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                   required
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label
-                  htmlFor="merk_kendaraan"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Merk Kendaraan
-                </label>
+              <FormField
+                label="Merk Kendaraan"
+                htmlFor="merk_kendaraan"
+                required
+              >
                 <input
                   type="text"
                   id="merk_kendaraan"
@@ -129,20 +137,18 @@ const CreateKendaraanPage = () => {
                   placeholder="Contoh: Toyota, Honda"
                   value={formData.merk_kendaraan}
                   onChange={handleInputChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                   required
                 />
-              </div>
+              </FormField>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="model_kendaraan"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Model / Varian
-                </label>
+              <FormField
+                label="Model / Varian"
+                htmlFor="model_kendaraan"
+                required
+              >
                 <input
                   type="text"
                   id="model_kendaraan"
@@ -150,18 +156,16 @@ const CreateKendaraanPage = () => {
                   placeholder="Contoh: Kijang Innova Zenix"
                   value={formData.model_kendaraan}
                   onChange={handleInputChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                   required
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label
-                  htmlFor="warna_kendaraan"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Warna Kendaraan
-                </label>
+              <FormField
+                label="Warna Kendaraan"
+                htmlFor="warna_kendaraan"
+                required
+              >
                 <input
                   type="text"
                   id="warna_kendaraan"
@@ -169,29 +173,27 @@ const CreateKendaraanPage = () => {
                   placeholder="Contoh: Black Metallic"
                   value={formData.warna_kendaraan}
                   onChange={handleInputChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                   required
                 />
-              </div>
+              </FormField>
             </div>
 
-            <div>
-              <label
-                htmlFor="harga_kendaraan"
-                className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-              >
-                Harga OTR (On The Road)
-              </label>
+            <FormField
+              label="Harga OTR (On The Road)"
+              htmlFor="harga_kendaraan"
+              required
+            >
               <input
                 type="text"
                 id="harga_kendaraan"
                 name="harga_kendaraan"
                 value={currencyFormatter.format(formData.harga_kendaraan)}
                 onChange={handleInputChange}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 font-mono shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                className={`${formControlClass()} font-mono`}
                 required
               />
-            </div>
+            </FormField>
 
             <div className="pt-4">
               <button
