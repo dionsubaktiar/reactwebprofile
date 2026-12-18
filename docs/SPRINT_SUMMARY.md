@@ -654,3 +654,21 @@
   - Mode Laravel di README/ARCHITECTURE tetap **belum pernah dijalankan** melawan backend Laravel sungguhan — yang terdokumentasi adalah kontrak + cara mengganti env, bukan bukti migrasi bekerja.
   - Diagram alur data di ARCHITECTURE masih diagram teks (halaman → `apiClient` → mock/Laravel), bukan gambar; cukup untuk satu dokumen yang benar, bukan klaim lebih.
 - **Keputusan Dion yang masih ditunggu:** sama seperti Hari 27: (1) tutup PR #8 (Hermes); (2) merge rantai Hari 12–28 begitu terbentuk, dari bawah; (3) format repo menyeluruh setelah rantai beres, atau tidak; (4) setujui/tolak default Hari 16 (akun user biasa + aturan "bukan admin = user"); (5) kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2 (sekalian menegakkan aturan validasi Hari 27 di server); (6) edit `ci.yml` lewat browser: grep Hari 18 + langkah E2E smoke Hari 26.
+
+## Hari 29 — Dokumentasi akhir 2: domain mati & docs stub (16 Des 2026)
+
+- **Branch/PR:** `day-29-domain-mati-docs` → `day-28-dokumentasi-readme-arsitektur` (PR Hari 26–28 belum terbentuk saat hari ini dikerjakan — retry push rantai Hari 26–29 dijalankan di run yang sama; PR Hari 29 direncanakan bertumpuk di atas branch Hari 28).
+- **Keputusan Dion (15 Des 2026):** "Hapus saja link domain mati itu besok" — link Nusantara Trans Sentosa di `ProjectsSection` dihapus tanpa link pengganti, teks `ExperienceSection` disesuaikan.
+- **Koreksi cakupan vs roadmap:** referensi domain mati tinggal 2 (roadmap menyebut 5) — `app/components/ProjectsSection.tsx` (link) dan `app/components/ExperienceSection.tsx` (klaim "live domains"); `nusantaraNav`, `ClientsSection`, dan `resume` sudah bersih. Docs stub roadmap (PRD, DEFECT_RCA, ADR, WBS, UI_CHECKLIST, design_system) sudah tidak ada — `docs/` hanya berisi `ARCHITECTURE.md`, `SPRINT_SUMMARY.md`, dan `openapi.yaml`, ketiganya tidak terpotong. Jadi tidak ada dokumen yang ditulis ulang/diarsipkan hari ini.
+- **Yang dikerjakan:**
+  - `ProjectsSection`: entri link Nusantara Trans Sentosa dihapus; link Rins Global Logistic dipertahankan sebagai satu-satunya "Live productions".
+  - `ExperienceSection`: klaim domain live di bullet PT Nusantara Trans Sentosa dihapus; nama perusahaan dan riwayat perannya tetap.
+  - `app/lib/__tests__/dead-domain.test.ts` (baru, 2 test): memindai `app/` (di luar `__tests__`), `docs/`, dan `README.md` — domain mati tidak boleh muncul lagi (string domain disusun dari potongan di test supaya grep repo tetap nol), dan enam docs stub tetap tidak ada.
+- **Verifikasi:**
+  - Grep domain mati penuh di seluruh repo (di luar `node_modules`/`.next`/`.git`): **nol hasil**.
+  - `npx tsc --noEmit`: bersih. `npm run lint`: exit 0 — 0 error, 0 warning. `npm test`: **229/229 PASS** (33 file; naik dari 227/227 di Hari 28 — 2 test baru). `npm run build`: sukses.
+  - Prettier: hanya file yang disentuh Hari 29 yang diformat (drift format lama di kedua komponen ikut rapi, tanpa perubahan logika lain).
+- **Catatan jujur:**
+  - Nama PT Nusantara Trans Sentosa tetap muncul sebagai riwayat kerja/klien dan rute showcase `/nusantaratrans` tetap ada — yang dihapus hanya domain mati dan klaim live-nya, sesuai keputusan Dion.
+  - Link Rins Global Logistic yang dipertahankan tidak dicek ulang keaktifannya hari ini; render visual homepage tidak dibuktikan di browser, hanya build hijau.
+- **Keputusan Dion yang masih ditunggu:** sama seperti Hari 28: (1) tutup PR #8 (Hermes); (2) merge rantai Hari 12–29 begitu terbentuk, dari bawah; (3) format repo menyeluruh setelah rantai beres, atau tidak; (4) setujui/tolak default Hari 16 (akun user biasa + aturan "bukan admin = user"); (5) kapan `/pinjaman|kendaraan|konsumen` diseragamkan ke amplop Hari 2 (sekalian menegakkan aturan validasi Hari 27 di server); (6) edit `ci.yml` lewat browser: grep Hari 18 + langkah E2E smoke Hari 26.

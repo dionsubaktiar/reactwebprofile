@@ -15,7 +15,7 @@ const experiences: ExperienceItem[] = [
       "Leading collaborative discussions and modeling core business logic & system workflow architectures.",
       "Conducting extensive research and development for shared core library modules to standardize backend operations.",
       "Designing and implementing background job schedulers and automation tasks for high-concurrency systems.",
-      "Supervising git branching strategies, pull requests, and conducting structural code reviews for database migrations."
+      "Supervising git branching strategies, pull requests, and conducting structural code reviews for database migrations.",
     ],
     tags: [
       "System Workflows",
@@ -24,7 +24,7 @@ const experiences: ExperienceItem[] = [
       "Job Schedulers",
       "Code Reviews",
       "Git Branching",
-      "Database Migrations"
+      "Database Migrations",
     ],
   },
   {
@@ -35,7 +35,7 @@ const experiences: ExperienceItem[] = [
       "Architecting and developing secure, highly maintainable Backend Microservices utilizing C# and the .NET framework ecosystem.",
       "Building dynamic, responsive, and performance-optimized Frontend Microservices leveraging React.js, Next.js, and advanced data architectures.",
       "Integrating intricate third-party libraries and web tools to optimize analytical interfaces and core enterprise data flows.",
-      "Participating in end-to-end development lifecycles, structured code reviews, and microservice integration testing."
+      "Participating in end-to-end development lifecycles, structured code reviews, and microservice integration testing.",
     ],
     tags: [
       ".NET Core",
@@ -52,7 +52,7 @@ const experiences: ExperienceItem[] = [
     company: "PT Nusantara Trans Sentosa",
     period: "January 2024 - December 2024",
     bullets: [
-      "Engineered and deployed custom production websites and infrastructure for corporate transport logistics ecosystems (including live domains: nusantaratranssentosa.co.id).",
+      "Engineered and deployed custom production websites and infrastructure for corporate transport logistics ecosystems.",
       "Managed, configured, and optimized independent cloud infrastructure including VPS (Virtual Private Servers) and production deployment pipelines.",
       "Implemented secure corporate routing and remote network environments utilizing Tailscale VPN and Cloudflare proxies for enhanced data protection.",
       "Developed internal operational programs aimed at automating tracking metrics, resolving critical network bottlenecks, and decreasing manual operational processing.",
@@ -97,7 +97,8 @@ const ExperienceSection = () => {
             Professional Experience
           </h2>
           <p className="text-sm text-stone-500 dark:text-stone-400">
-            Timeline of roles across enterprise software, logistics, and freelance delivery.
+            Timeline of roles across enterprise software, logistics, and
+            freelance delivery.
           </p>
         </div>
 
