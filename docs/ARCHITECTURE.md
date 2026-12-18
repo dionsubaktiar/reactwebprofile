@@ -1,10 +1,10 @@
 # Arsitektur reactwebprofile
 
-> Dokumen ini ditulis Hari 17 roadmap 30 hari (4 Des 2026) sebagai fondasi
-> yang benar — bukan stub. Bagian "Kontrak API & dua mode" adalah patokan
-> migrasi Laravel. Penulisan ulang menyeluruh dijadwalkan Hari 28; sampai
-> saat itu, bila ada konflik antara dokumen ini dan code, yang benar
-> adalah code — dan dokumen ini yang harus diperbaiki.
+> Dokumen ini ditulis Hari 17 roadmap 30 hari (4 Des 2026) dan ditulis
+> ulang sampai tuntas Hari 28 (15 Des 2026). Bagian "Kontrak API & dua
+> mode" adalah patokan migrasi Laravel. Bila ada konflik antara dokumen
+> ini dan code, yang benar adalah code — dan dokumen ini yang harus
+> diperbaiki di PR yang sama.
 
 ## Gambaran
 
@@ -189,7 +189,7 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
 - Batas ini dikunci test `app/lib/__tests__/server-components.test.ts`
   (Hari 22). Koreksi terhadap roadmap: `HeroSection.tsx` yang disebut
   roadmap tidak ada di repo, dan jumlah `"use client"` di `app/`
-  adalah 50 dari 73 file `.tsx` — sebagian besar halaman
+  adalah 52 dari 80 file `.tsx` (dihitung ulang Hari 28) — sebagian besar halaman
   list/form yang interaksinya padat.
 
 ## Auth & route guard (ringkas)
@@ -210,6 +210,42 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
 - Yang BELUM ada (di luar 30 hari): httpOnly cookie, validasi token
   kriptografis, RBAC penuh, audit trail permanen.
 
+## Loading, error, dan aksesibilitas (Hari 23–24, 27)
+
+- Boundary App Router: `app/error.tsx` global plus
+  `app/invoicing-service/loading.tsx` dan `error.tsx`. Halaman list/form
+  memakai state `loading → error (pesan + Coba lagi/Kembali) → data`
+  lewat komponen bersama (`LoadingState`, `ErrorState`); tidak ada lagi
+  "Loading..." selamanya atau `catch` kosong yang menelan error.
+- Aksesibilitas minimum: tombol ikon punya `aria-label`, dropdown
+  `RowActions` punya `aria-expanded` dan menutup dengan Escape/klik di
+  luar, label form terhubung `htmlFor`–`id`, banner sukses/error memakai
+  `role="status"`/`role="alert"`. Ini BUKAN klaim lulus WCAG penuh —
+  sisanya masuk backlog setelah Hari 30.
+- Validasi form client adalah validator murni di `app/lib/*-form.ts`
+  (part, customer, unit, pengajuan) yang diuji unit test dan berjalan
+  sebelum submit; gagal validasi menampilkan banner error dan API tidak
+  dipanggil. Untuk pengajuan-kredit validasi client kini lebih ketat
+  dari server mock (NIK 16 digit, email, tanggal lahir, DP < harga) —
+  menyelaraskan server masuk keputusan penyeragaman amplop di bawah.
+
+## Testing & CI (Hari 7, 25–26)
+
+- `npm test` (Vitest): unit test logika murni (`app/lib/__tests__/`),
+  store/validator mock, dan regresi P0 level route handler
+  (`app/api/__tests__/p0-regression.test.ts`). Targetnya bukan angka
+  coverage: tiap bug P0 audit punya test yang merah bila bug itu kembali.
+- `npm run test:e2e` (`scripts/e2e-smoke.mjs`, tanpa dependensi):
+  smoke fetch-based melawan server produksi yang benar-benar berjalan
+  (login salah ditolak, dashboard/list terbuka, buat part + invoice,
+  ubah status, cleanup). Bukan uji browser — klik/render visual tidak
+  dibuktikan. Playwright belum dipasang (keputusan Hari 26).
+- CI (`.github/workflows/ci.yml`, Node 22): `npm ci → tsc → lint →
+build → test` di setiap push/PR. Smoke E2E dan grep penegak
+  "tidak ada URL hardcode" BELUM masuk CI — file workflow tidak bisa
+  diubah lewat integrasi GitHub; diff siap-tempelnya ada di
+  `docs/SPRINT_SUMMARY.md` Hari 26.
+
 ## Keputusan (yang sudah diambil)
 
 - Mock in-memory dulu — sandbox harus jalan tanpa backend (Hari 2).
@@ -222,6 +258,9 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
 - Tidak ada React Query / SWR / Zod dalam 30 hari ini — pengambilan data
   tetap `apiClient` + fetch inline pola Hari 1–2 (keputusan roadmap).
 - Tidak ada deploy produksi / pipeline release dalam 30 hari ini.
+- Smoke E2E fetch-based, bukan Playwright, untuk siklus ini (Hari 26) —
+  lima alur bahagia dibuktikan lewat HTTP tanpa dependensi browser.
+- Validator form murni di `app/lib/*-form.ts`, bukan Zod (Hari 25, 27).
 
 ## Yang sengaja belum diputuskan
 
@@ -234,6 +273,9 @@ di sini supaya migrasi tidak menyalin bug sebagai "fitur":
   diizinkan di Laravel (lihat perilaku mock di atas).
 - Penyimpanan token jangka panjang (httpOnly cookie) dan manajemen
   peran di backend — pekerjaan migrasi, bukan 30 hari ini.
+- Apakah Playwright menyusul sebagai lapisan uji browser, dan apakah
+  repo diformat Prettier menyeluruh setelah rantai PR Hari 12–30
+  beres (selama ini Prettier hanya menyentuh file yang diubah).
 
 ## Dokumen terkait
 

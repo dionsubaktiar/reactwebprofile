@@ -4,7 +4,9 @@ Portfolio dan sandbox berbasis **Next.js 16**, **React 19**, **TypeScript**,
 dan **Tailwind CSS**. Repositori ini berisi halaman profil (hero, skills,
 experience, projects, clients) plus beberapa sandbox interaktif — yang
 paling aktif dikembangkan adalah **sandbox invoicing** di
-`/invoicing-service` (customers, units, parts, packages, invoice).
+`/invoicing-service` (customers, units, parts, packages, invoice,
+laporan, riwayat aktivitas) dan **pengajuan kredit** di
+`/pengajuan-kredit` (konsumen, kendaraan, pinjaman).
 
 > Status: repo ini sedang dirapikan bertahap lewat roadmap 30 hari
 > (lihat `docs/SPRINT_SUMMARY.md`). Klaim mutu di repo ini dibuktikan
@@ -14,19 +16,20 @@ paling aktif dikembangkan adalah **sandbox invoicing** di
 
 ## Sandbox & rute utama
 
-| Rute                                                             | Isi                                                                                 |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `/`                                                              | Landing page portfolio + MiniPlayground                                             |
-| `/invoicing-service`                                             | Sandbox invoicing: customers, units, parts, packages, invoice (alur status + cetak) |
-| `/pengajuan-kredit`                                              | Pengajuan kredit kendaraan (konsumen, kendaraan, pinjaman)                          |
-| `/simulasi-cicilan`                                              | Simulasi angsuran & tenor pembiayaan                                                |
-| `/auth-crud`                                                     | Login/register + CRUD user (mode mock)                                              |
-| `/test-orbiz`                                                    | Sandbox auth Orbiz (mode mock)                                                      |
-| `/bmi`, `/pokeapi`, `/posts`, `/tech-radar`, `/users`, `/resume` | Sandbox & halaman pendukung lainnya                                                 |
+| Rute                                                                                | Isi                                                                                 |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `/`                                                                                 | Landing page portfolio + MiniPlayground                                             |
+| `/invoicing-service`                                                                | Sandbox invoicing: customers, units, parts, packages, invoice (alur status + cetak) |
+| `/pengajuan-kredit`                                                                 | Pengajuan kredit kendaraan (konsumen, kendaraan, pinjaman)                          |
+| `/simulasi-cicilan`                                                                 | Simulasi angsuran & tenor pembiayaan                                                |
+| `/auth-crud`                                                                        | Login/register + CRUD user (mode mock)                                              |
+| `/test-orbiz`                                                                       | Sandbox auth Orbiz (mode mock)                                                      |
+| `/bmi`, `/pokeapi`, `/posts`, `/tech-radar`, `/users`, `/resume`, `/nusantaratrans` | Sandbox & halaman pendukung lainnya                                                 |
 
 ## Menjalankan secara lokal
 
-Prasyarat: Node.js **>= 20** dan npm.
+Prasyarat: Node.js **22.x** (sesuai `engines` di `package.json` dan `.nvmrc`;
+Node 20 membuat `npm test` crash di undici 8/vitest 5) dan npm.
 
 ```bash
 git clone https://github.com/dionsubaktiar/reactwebprofile.git
@@ -49,8 +52,11 @@ Next.js dengan store in-memory):
 
 - Data customers/units/parts/packages/invoice tersimpan di memori server
   (`app/api/_store.ts`) dan **hilang saat server restart**.
-- Login mock (`POST /api/orbiz/login`) hanya menerima akun demo yang
-  ditampilkan di halaman login — ini **bukan keamanan sungguhan**.
+- Login mock (`POST /api/orbiz/login`) hanya menerima dua akun demo yang
+  juga ditampilkan di halaman login: `admin@orbiz.com` / `admin123`
+  (peran admin, bisa create/edit/delete) dan `user@orbiz.com` / `user123`
+  (peran user, hanya lihat + ubah status invoice). Ini **bukan keamanan
+  sungguhan** — token mock dikenali dari nilainya, tanpa expiry.
 
 Untuk memakai backend Laravel, salin `.env.example` ke `.env` dan atur:
 
@@ -70,6 +76,7 @@ npm run build       # build produksi (Next.js)
 npm run typecheck   # tsc --noEmit
 npm run lint        # ESLint 9 (flat config, eslint.config.mjs)
 npm test            # Vitest (unit test)
+npm run test:e2e    # smoke E2E fetch-based (butuh server berjalan, lihat bawah)
 npm run format      # Prettier (double quotes, semicolon, 2 spasi)
 ```
 
@@ -108,12 +115,21 @@ app/
   context/              # AuthContext (token di localStorage, mode mock)
   lib/
     api.ts              # apiClient (axios) — satu-satunya tempat base URL
-    types.ts            # SATU-SATUNYA definisi Customer/Unit/Part/Invoice
+    types.ts            # SATU-SATUNYA definisi Customer/Unit/Part/Invoice/
+                        # Pinjaman/Kendaraan/Konsumen
     format.ts           # formatIDR, formatDateId, formatKm
     invoice-status.ts   # Alur status invoice/SPK (satu-satunya definisi)
-    part-form.ts        # Logika form Part yang bisa diuji
+    *-form.ts           # Validator form murni yang bisa diuji (part,
+                        # customer, unit, pengajuan)
+    laporan.ts, csv.ts  # Laporan per periode + export CSV
     api-response.ts     # Parsing respons list { message, data: Paginated }
+    roles.ts, route-guard.ts  # Peran admin/user + aturan guard rute
+proxy.ts                # Route guard server (cookie cermin access_token)
+scripts/
+  e2e-smoke.mjs         # Smoke E2E fetch-based (npm run test:e2e)
 docs/
+  ARCHITECTURE.md       # Alur data, kontrak API & dua mode, keputusan
+  openapi.yaml          # Kontrak respons lengkap (patokan migrasi Laravel)
   SPRINT_SUMMARY.md     # Catatan jujur per hari roadmap 30 hari
 ```
 
@@ -125,6 +141,8 @@ Aturan yang dijaga repo ini (lihat `docs/SPRINT_SUMMARY.md`):
   URL backend hardcode di luar file itu.
 - Tidak ada pola "redirect seolah berhasil": request gagal harus
   menampilkan error yang terlihat, bukan redirect.
+- Mengubah kontrak respons/bentuk data/perilaku login berarti memperbarui
+  `docs/openapi.yaml` + `docs/ARCHITECTURE.md` di PR yang sama.
 
 ## Kontribusi
 
