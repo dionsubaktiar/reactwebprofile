@@ -1,8 +1,11 @@
 # Arsitektur reactwebprofile
 
-> Dokumen ini ditulis Hari 17 roadmap 30 hari (4 Des 2026) dan ditulis
-> ulang sampai tuntas Hari 28 (15 Des 2026). Bagian "Kontrak API & dua
-> mode" adalah patokan migrasi Laravel. Bila ada konflik antara dokumen
+> Dokumen ini ditulis Hari 17 roadmap 30 hari (4 Des 2026), ditulis
+> ulang sampai tuntas Hari 28 (15 Des 2026), ditutup Hari 30
+> (17 Des 2026). Target backend berikutnya adalah **Go di Vercel**
+> (keputusan Dion 16 Des 2026, menggantikan Laravel — lihat "Target
+> backend berikutnya"); bagian Laravel di bawah adalah riwayat
+> kontrak, bukan target aktif. Bila ada konflik antara dokumen
 > ini dan code, yang benar adalah code — dan dokumen ini yang harus
 > diperbaiki di PR yang sama.
 
@@ -114,7 +117,24 @@ dipakai paket #N"`). Jangan kirim string status bebas:
 6. **`page` di luar jangkauan → `data: []`**, bukan halaman terakhir.
    `per_page` default 10; `page` default 1.
 
-### Perilaku mock yang JANGAN ditiru Laravel
+### Target backend berikutnya: Go di Vercel (keputusan 16 Des 2026)
+
+- Dion memilih **backend Go di project Vercel yang sama, tanpa hosting
+  baru**, menggantikan rencana migrasi Laravel (PHP bukan runtime
+  native Vercel). Runtime Go Vercel masih beta — spike routing `/api/*`
+  adalah langkah pertama siklus berikutnya.
+- Scope siklus pertama: **inti invoicing + auth saja**
+  (customer/unit/part/invoice/packages/aktivitas + login/me/register/
+  users). Pengajuan-kredit dan endpoint demo (article/books/
+  bcaregister) menyusul/ditinggal.
+- **Prasyarat: database eksternal** (mis. Neon Postgres) — fungsi Go
+  stateless, store in-memory mock tidak bisa dibawa.
+- Kontrak `docs/openapi.yaml` dipakai ulang sebagai patokan respons;
+  konsep Sanctum/CSRF Laravel tidak dibawa mentah ke Go. Penulisan
+  ulang penuh dokumen ini ke bingkai Go ikut siklus tersebut; backlog
+  rinci ada di `docs/SPRINT_SUMMARY.md` Hari 30.
+
+### Perilaku mock yang JANGAN ditiru backend berikutnya
 
 Perilaku ini ada di mock karena keterbatasan sandbox — mendokumentasikannya
 di sini supaya migrasi tidak menyalin bug sebagai "fitur":
