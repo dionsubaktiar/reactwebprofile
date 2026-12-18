@@ -2,9 +2,25 @@
 
 import { useState } from "react";
 import apiClient, { fetchCsrfCookie, isAxiosError } from "@/app/lib/api";
+import {
+  STATUS_PERKAWINAN_OPTIONS,
+  validateKonsumenForm,
+} from "@/app/lib/pengajuan-form";
 import SubPageHeader from "@/app/components/SubPageHeader";
+import FormField, {
+  formControlClass,
+} from "@/app/invoicing-service/_components/FormField";
 import { useRouter } from "next/navigation";
 import { FiUserPlus } from "react-icons/fi";
+
+const STATUS_LABELS: Record<
+  (typeof STATUS_PERKAWINAN_OPTIONS)[number],
+  string
+> = {
+  Single: "Belum Menikah (Single)",
+  Married: "Menikah (Married)",
+  Divorced: "Cerai (Divorced)",
+};
 
 const CreateKonsumenPage = () => {
   const [formData, setFormData] = useState({
@@ -29,12 +45,25 @@ const CreateKonsumenPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const payload = {
+      username: formData.username.trim(),
+      email: formData.email.trim(),
+      nama: formData.nama.trim(),
+      nik: formData.nik.trim(),
+      tanggal_lahir: formData.tanggal_lahir.trim(),
+      status_perkawinan: formData.status_perkawinan.trim(),
+    };
+    const validationError = validateKonsumenForm(payload);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
 
     try {
       await fetchCsrfCookie();
-      await apiClient.post("/bcaregister", formData);
+      await apiClient.post("/bcaregister", payload);
       router.push("/pengajuan-kredit");
     } catch (err) {
       if (isAxiosError(err) && err.response?.data?.message) {
@@ -50,7 +79,7 @@ const CreateKonsumenPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans antialiased">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans antialiased">
       <SubPageHeader
         title="Registrasi Konsumen"
         subtitle="Pendaftaran data identitas pemohon kredit"
@@ -58,16 +87,16 @@ const CreateKonsumenPage = () => {
       />
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
-          <div className="flex items-center gap-3 pb-5 border-b border-slate-100 dark:border-zinc-800">
+        <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
+          <div className="flex items-center gap-3 pb-5 border-b border-zinc-100 dark:border-zinc-800">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
               <FiUserPlus className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-white">
                 Data Identitas Pemohon
               </h2>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Sesuai dengan Kartu Tanda Penduduk (KTP) resmi
               </p>
             </div>
@@ -84,13 +113,11 @@ const CreateKonsumenPage = () => {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="konsumen-nama"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Nama Lengkap (KTP)
-                </label>
+              <FormField
+                label="Nama Lengkap (KTP)"
+                htmlFor="konsumen-nama"
+                required
+              >
                 <input
                   id="konsumen-nama"
                   type="text"
@@ -99,38 +126,36 @@ const CreateKonsumenPage = () => {
                   placeholder="Contoh: Dion Subaktiar"
                   value={formData.nama}
                   onChange={handleChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label
-                  htmlFor="konsumen-nik"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Nomor Induk Kependudukan (NIK)
-                </label>
+              <FormField
+                label="Nomor Induk Kependudukan (NIK)"
+                htmlFor="konsumen-nik"
+                required
+              >
                 <input
                   id="konsumen-nik"
                   type="text"
                   name="nik"
                   required
+                  inputMode="numeric"
+                  maxLength={16}
                   placeholder="16 digit nomor KTP"
                   value={formData.nik}
                   onChange={handleChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                 />
-              </div>
+              </FormField>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="konsumen-username"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Username Akun
-                </label>
+              <FormField
+                label="Username Akun"
+                htmlFor="konsumen-username"
+                required
+              >
                 <input
                   id="konsumen-username"
                   type="text"
@@ -139,17 +164,11 @@ const CreateKonsumenPage = () => {
                   placeholder="dionsubaktiar"
                   value={formData.username}
                   onChange={handleChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label
-                  htmlFor="konsumen-email"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Alamat Email
-                </label>
+              <FormField label="Alamat Email" htmlFor="konsumen-email" required>
                 <input
                   id="konsumen-email"
                   type="email"
@@ -158,19 +177,13 @@ const CreateKonsumenPage = () => {
                   placeholder="dion@example.com"
                   value={formData.email}
                   onChange={handleChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                 />
-              </div>
+              </FormField>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="konsumen-dob"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Tanggal Lahir
-                </label>
+              <FormField label="Tanggal Lahir" htmlFor="konsumen-dob" required>
                 <input
                   id="konsumen-dob"
                   type="date"
@@ -178,29 +191,29 @@ const CreateKonsumenPage = () => {
                   required
                   value={formData.tanggal_lahir}
                   onChange={handleChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label
-                  htmlFor="konsumen-status"
-                  className="text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                >
-                  Status Perkawinan
-                </label>
+              <FormField
+                label="Status Perkawinan"
+                htmlFor="konsumen-status"
+                required
+              >
                 <select
                   id="konsumen-status"
                   name="status_perkawinan"
                   value={formData.status_perkawinan}
                   onChange={handleChange}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+                  className={formControlClass()}
                 >
-                  <option value="Single">Belum Menikah (Single)</option>
-                  <option value="Married">Menikah (Married)</option>
-                  <option value="Divorced">Cerai (Divorced)</option>
+                  {STATUS_PERKAWINAN_OPTIONS.map((status) => (
+                    <option key={status} value={status}>
+                      {STATUS_LABELS[status]}
+                    </option>
+                  ))}
                 </select>
-              </div>
+              </FormField>
             </div>
 
             <div className="pt-4">
