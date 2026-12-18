@@ -73,7 +73,22 @@ npm test            # Vitest (unit test)
 npm run format      # Prettier (double quotes, semicolon, 2 spasi)
 ```
 
-Keempat perintah pertama di atas dijalankan sebelum PR di-merge.
+Smoke test E2E (Hari 26) membuktikan alur bahagia invoicing melawan
+server produksi yang benar-benar berjalan — login salah ditolak,
+dashboard + list parts terbuka, buat part, buat invoice, ubah status
+menjadi Lunas, lalu data uji dibersihkan. Skripnya berbasis `fetch`
+bawaan Node (`scripts/e2e-smoke.mjs`), tanpa dependensi tambahan, dan
+menunggu server siap sendiri:
+
+```bash
+npm run build && npm start   # terminal 1
+npm run test:e2e             # terminal 2 (BASE_URL bisa diganti)
+```
+
+Keempat perintah verifikasi pertama dijalankan sebelum PR di-merge;
+smoke E2E dijalankan melawan build produksi (wiring ke CI menyusul —
+file workflow tidak bisa diubah lewat integrasi GitHub, lihat
+`docs/SPRINT_SUMMARY.md` Hari 26).
 
 ## Struktur folder
 
