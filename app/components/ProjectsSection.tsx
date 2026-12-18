@@ -10,28 +10,41 @@ interface ProjectItem {
 const projects: ProjectItem[] = [
   {
     title: "End-to-End Digital Logistics & Supply Chain Management System",
-    description: 
+    description:
       "An internal logistics system automating the entire supply chain business cycle. " +
       "The system handles automated order blasting to partner vendor/carrier networks, real-time " +
       "shipment transit tracking, and automated customer billing and invoice reconciliation workflows.",
-    tech: [".NET Microservices", "Laravel (PHP)", "React.js", "Next.js", "PostgreSQL"],
+    tech: [
+      ".NET Microservices",
+      "Laravel (PHP)",
+      "React.js",
+      "Next.js",
+      "PostgreSQL",
+    ],
     links: [
       { label: "Rins Global Logistic", url: "https://rinsgloballogistic.com" },
-      { label: "Nusantara Trans Sentosa", url: "https://nusantaratranssentosa.co.id" }
-    ]
+    ],
   },
   {
     title: "Medical Image Segmentation Tool (Research)",
-    description: 
+    description:
       "Developed a custom deep learning medical image segmentation tool utilizing MATLAB and the U-Net convolutional neural network architecture. " +
       "This system delivers highly precise automated segmentation of medical scans, providing critical visual data to support research in digital health classification and diagnostics.",
-    tech: ["MATLAB", "U-Net Architecture", "Computer Vision Toolboxes", "Deep Learning"]
-  }
+    tech: [
+      "MATLAB",
+      "U-Net Architecture",
+      "Computer Vision Toolboxes",
+      "Deep Learning",
+    ],
+  },
 ];
 
 const ProjectsSection = () => {
   return (
-    <section id="projects" className="py-16 border-t border-stone-200 dark:border-stone-800">
+    <section
+      id="projects"
+      className="py-16 border-t border-stone-200 dark:border-stone-800"
+    >
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="space-y-1.5">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-stone-900 dark:text-white">
@@ -53,9 +66,7 @@ const ProjectsSection = () => {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-stone-500 dark:text-stone-400">
                     <FiFolder size={16} />
-                    <span className="text-xs font-medium">
-                      Featured work
-                    </span>
+                    <span className="text-xs font-medium">Featured work</span>
                   </div>
                   <h3 className="text-lg md:text-xl font-medium text-stone-900 dark:text-white mt-1">
                     {proj.title}
